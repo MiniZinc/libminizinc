@@ -11,7 +11,6 @@
 
 #include <minizinc/astexception.hh>
 #include <minizinc/blackbox.hh>
-#include <minizinc/copy.hh>
 #include <minizinc/flatten_internal.hh>
 #include <minizinc/memory.hh>
 
@@ -177,7 +176,8 @@ void synthesize_blackbox_bodies(EnvI& env, Model* m, const std::vector<FunctionI
         }
 
         Ref<Call> body = Call::a(loc, c.ids.blackbox.blackbox_bounds, {intList, floatList, reason});
-        Expression::addAnnotation(body, copy(env, source));
+        // Not copied: a copy clones the declarations its identifiers refer to.
+        Expression::addAnnotation(body, source);
         fi->ann().remove(boundsAnn);
         fi->ann().remove(source);
         fi->e(body);
@@ -241,7 +241,8 @@ void synthesize_blackbox_bodies(EnvI& env, Model* m, const std::vector<FunctionI
 
       Ref<Call> bbCall =
           Call::a(loc, c.ids.blackbox.blackbox, {intList, floatList, intOutput, floatOutput});
-      Expression::addAnnotation(bbCall, copy(env, source));
+      // Not copied: a copy clones the declarations its identifiers refer to.
+      Expression::addAnnotation(bbCall, source);
       letDecls.emplace_back(bbCall);
       auto body = make<Let>(loc, letDecls, result);
       fi->ann().remove(valueAnn);

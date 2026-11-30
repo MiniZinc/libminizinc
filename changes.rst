@@ -33,6 +33,9 @@ Bug fixes:
    unsatisfiable (:bugref:`1114`).
 -  Fix a wrong "multiple fields with the name" type error for a var record
    whose first four or more fields have the same type (:bugref:`1119`).
+-  Evaluate top-level parameters in the arguments of a ``blackbox_exec`` or
+   ``blackbox_dll`` annotation, which gave invalid FlatZinc or an internal
+   error (:bugref:`1123`).
 
 .. _v2.11.0:
 
