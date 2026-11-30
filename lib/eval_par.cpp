@@ -225,9 +225,13 @@ static bool index_set_violation(IntSetVal* isv, IntVal lo, IntVal hi) {
 
 void check_struct_retval(EnvI& env, Expression* v, FunctionI* fi) {
   // TODO: more specific error messages
-  std::vector<std::pair<Expression*, TypeInst*>> todo({{v, fi->ti()}});
+  // The work list owns its entries: elements of an evaluated array literal (and the domains of a
+  // tuple type-inst) may only be kept alive by the literal, which is released after its iteration
+  std::vector<std::pair<Ref<Expression>, Ref<TypeInst>>> todo;
+  todo.emplace_back(v, fi->ti());
   while (!todo.empty()) {
-    auto [e, ti] = todo.back();
+    Ref<Expression> e = std::move(todo.back().first);
+    Ref<TypeInst> ti = std::move(todo.back().second);
     todo.pop_back();
 
     if (Expression::type(e).dim() > 0) {
