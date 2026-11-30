@@ -31,6 +31,8 @@ Bug fixes:
    inline an intermediate sum (:bugref:`1115`).
 -  Fix ``-O2`` and ``-O3`` making some models with linear expressions
    unsatisfiable (:bugref:`1114`).
+-  Fix a wrong "multiple fields with the name" type error for a var record
+   whose first four or more fields have the same type (:bugref:`1119`).
 
 .. _v2.11.0:
 

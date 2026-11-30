@@ -982,6 +982,24 @@ public:
       _u.v->set(i, e);
     }
   }
+  /// Replace every element by the result of \a f, which must give an equivalent result for equal
+  /// elements (the repeated elements of a compressed array are replaced as one)
+  template <class F>
+  void mapElements(F f) {
+    if (!_flag2 && _u.v->flag()) {
+      for (unsigned int i = 0; i < _u.v->size(); i++) {
+        Ref<Expression> e = f((*_u.v)[i]);
+        if (!isEvaluatedElement(e.get())) {
+          _u.v->evaluated(false);
+        }
+        _u.v->set(i, e.get());
+      }
+    } else {
+      for (unsigned int i = 0; i < size(); i++) {
+        set(i, f((*this)[i]));
+      }
+    }
+  }
   bool isTuple() const { return static_cast<ArrayLitType>(_secondaryId) == AL_TUPLE; }
 };
 /// Access element \a i

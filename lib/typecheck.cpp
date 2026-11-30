@@ -2105,9 +2105,7 @@ public:
       }
     }
 
-    for (unsigned int i = 0; i < al->size(); i++) {
-      al->set(i, add_coercion(_env, _model, (*al)[i], al, elemTy));
-    }
+    al->mapElements([&](Expression* e) { return add_coercion(_env, _model, e, al, elemTy); });
 
     auto arrType = Type::arrType(_env, Type::parint(static_cast<int>(al->dims())), elemTy);
     al->type(arrType);
@@ -2431,10 +2429,8 @@ public:
       c_e = add_coercion(_env, _model, c_e, c, Expression::type(c_e));
       c->e(c_e);
     } else {
-      for (unsigned int i = 0; i < indexTuple->size(); i++) {
-        auto* elem = (*indexTuple)[i];
-        indexTuple->set(i, add_coercion(_env, _model, elem, c, Expression::type(elem)));
-      }
+      indexTuple->mapElements(
+          [&](Expression* e) { return add_coercion(_env, _model, e, c, Expression::type(e)); });
       c_e = (*indexTuple)[indexTuple->size() - 1];
     }
     Type tt = Expression::type(c_e);

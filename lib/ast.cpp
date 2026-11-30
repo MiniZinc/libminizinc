@@ -337,7 +337,19 @@ void ArrayLit::setSlice(unsigned int i, Arg<Expression> e) {
     assert(_u.v->flag());
     int off = static_cast<int>(length()) - static_cast<int>(_u.v->size());
     if (static_cast<int>(i) <= off) {
-      _u.v->set(0, e);
+      if (getSlice(i) == e) {
+        return;
+      }
+      // Decompress from element i: only the repeated elements before it can still share a slot
+      // (if there are at least four, as in compress)
+      unsigned int skip = i >= 4 ? i - 1 : 0;
+      std::vector<Expression*> v(length() - skip);
+      for (unsigned int j = 0; j < v.size(); j++) {
+        v[j] = getSlice(j + skip);
+      }
+      v[i - skip] = e;
+      setVec(ASTExprVec<Expression>(v));
+      _u.v->flag(skip > 0);
     } else {
       _u.v->set(i - off, e);
     }

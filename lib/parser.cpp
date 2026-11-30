@@ -141,9 +141,7 @@ private:
     if (!elem && ti->isarray()) {
       if (auto* al = Expression::dynamicCast<ArrayLit>(e)) {
         if (!al->isTuple()) {
-          for (unsigned int i = 0; i < al->size(); ++i) {
-            al->set(i, complete((*al)[i], ti, true));
-          }
+          al->mapElements([&](Expression* e) { return complete(e, ti, true); });
         }
       } else if (auto* c = Expression::dynamicCast<Call>(e)) {
         // arrayNd(..., [elements])

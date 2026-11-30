@@ -1255,9 +1255,7 @@ public:
   }
   /// Visit array literal
   void vArrayLit(ArrayLit* al) {
-    for (unsigned int i = 0; i < al->size(); i++) {
-      al->set(i, subst((*al)[i]));
-    }
+    al->mapElements([&](Expression* e) { return subst(e); });
   }
   /// Visit call
   void vCall(Call* c) {
