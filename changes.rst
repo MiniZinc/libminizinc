@@ -36,6 +36,9 @@ Bug fixes:
 -  Evaluate top-level parameters in the arguments of a ``blackbox_exec`` or
    ``blackbox_dll`` annotation, which gave invalid FlatZinc or an internal
    error (:bugref:`1123`).
+-  Fix a crash when checking the declared type of a function that returns
+   nested tuples or arrays built during evaluation, such as an array of tuples
+   containing an array comprehension (:bugref:`1122`).
 
 .. _v2.11.0:
 
