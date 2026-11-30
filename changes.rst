@@ -39,6 +39,9 @@ Bug fixes:
 -  Fix a crash when checking the declared type of a function that returns
    nested tuples or arrays built during evaluation, such as an array of tuples
    containing an array comprehension (:bugref:`1122`).
+-  Fix a crash in the optimiser after it unifies two variables, caused by an
+   ordering of variable occurrences that changed with the unification
+   (:bugref:`1124`).
 
 .. _v2.11.0:
 

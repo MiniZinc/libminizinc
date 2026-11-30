@@ -21,7 +21,8 @@ namespace MiniZinc {
 class VarOccurrences {
 public:
   /// Orders items deterministically (the order in which the optimiser visits the items of a
-  /// variable must not depend on addresses): variables by name, other items by creation
+  /// variable must not depend on addresses): variables by the name that their identifier stores
+  /// (a redirect of the identifier must not change the order), other items by creation
   struct ItemLess {
     bool operator()(Item* i0, Item* i1) const;
   };

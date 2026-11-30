@@ -27,6 +27,31 @@
 
 namespace MiniZinc {
 
+namespace {
+
+/// Compares the names that two Ids themselves store. Id::v and Id::idn follow a redirect, and the
+/// stored name is a protected member of Id, which only a derived class can read.
+struct StoredName : public Id {
+  /// Compare the stored names of \a id0 and \a id1, in the order of Expression::compare
+  static int compare(const Id* id0, const Id* id1) {
+    const auto& n0 = id0->*(&StoredName::_vOrIdn);
+    const auto& n1 = id1->*(&StoredName::_vOrIdn);
+    // A number n is stored as 2n+1 (see Id::idn), which keeps the order of the numbers. A string
+    // has the place of the number -1, which is what Id::idn returns for it.
+    std::intptr_t k0 = id0->hasStr() ? -1 : reinterpret_cast<std::intptr_t>(n0.idn);
+    std::intptr_t k1 = id1->hasStr() ? -1 : reinterpret_cast<std::intptr_t>(n1.idn);
+    if (k0 != k1) {
+      return k0 < k1 ? -1 : 1;
+    }
+    if (!id0->hasStr() || !id1->hasStr() || n0.val == n1.val) {
+      return 0;
+    }
+    return n0.val < n1.val ? -1 : 1;
+  }
+};
+
+}  // namespace
+
 bool VarOccurrences::ItemLess::operator()(Item* i0, Item* i1) const {
   auto* vdi0 = i0->dynamicCast<VarDeclI>();
   auto* vdi1 = i1->dynamicCast<VarDeclI>();
@@ -36,8 +61,10 @@ bool VarOccurrences::ItemLess::operator()(Item* i0, Item* i1) const {
   if (vdi0 == nullptr) {
     return i0->serial() < i1->serial();
   }
-  // The address only breaks ties between equal names, which the flat model does not have
-  int c = Expression::compare(vdi0->e()->id(), vdi1->e()->id());
+  // The stored name: unify redirects the identifier of a variable while its item can still be in
+  // a set, and the name that the identifier then resolves to would change the order. (The address
+  // only breaks ties between equal names, which the flat model does not have)
+  int c = StoredName::compare(vdi0->e()->id(), vdi1->e()->id());
   return c != 0 ? c < 0 : i0 < i1;
 }
 
