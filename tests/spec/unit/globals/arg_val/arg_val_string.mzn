@@ -5,7 +5,6 @@ expected: !Result
   status: SATISFIED
 ***/
 % The builtin arg_val, arg_val_weak and first_duplicate on par arrays of strings
-include "arg_val.mzn";
 
 enum E = {P, Q, R, S};
 array [E] of string: ids = ["a", "", "b", "a"];

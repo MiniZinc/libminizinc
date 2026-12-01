@@ -31,6 +31,10 @@ Changes:
    ``0.30000000000000004``. Use ``format`` to print fewer digits.
 -  Add the ``index_sets`` builtin, which returns the index sets of an array of
    up to six dimensions as a tuple.
+-  Move the par versions of ``arg_val``, ``arg_val_weak`` and
+   ``first_duplicate`` into the standard library, so that they can be used
+   without including ``arg_val.mzn`` or ``globals.mzn``. The ``var`` versions
+   of ``arg_val`` and ``arg_val_weak`` remain global constraints.
 
 Bug fixes:
 ^^^^^^^^^^

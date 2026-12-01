@@ -7,7 +7,6 @@ expected: !Result
 % Repeated lookups in one array build its value-to-index map only once, also through a
 % user function and across arg_val, arg_val_weak and first_duplicate. The data dependencies
 % make sure the counter is read before and after the lookups.
-include "arg_val.mzn";
 
 int: n = 2000;
 array [1..n] of string: m = ["k\(i)" | i in 1..n];
