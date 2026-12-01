@@ -7,7 +7,6 @@ expected: !Result
 % A slice of an array equals a plain array with the same index set and elements, so a lookup in
 % the slice reuses the map built for the plain array (and vice versa). The data dependencies make
 % sure the counter is read before and after the lookups.
-include "arg_val.mzn";
 
 array [1..2, 1..3] of string: m = [| "a", "b", "c" | "d", "e", "f" |];
 array [1..3] of string: r2 = ["d", "e", "f"];

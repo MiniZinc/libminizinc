@@ -824,6 +824,62 @@ test has_element($T: e, array [$X] of opt $T: x) = exists (xi in array1d(x)) (xi
 /** @group stdlib.builtins.array Test if \a e is an element of array \a x */
 predicate has_element($T: e, array [$X] of any $T: x) = exists (xi in array1d(x)) (xi = e);
 
+/** @group stdlib.builtins.array
+  Return the index of the value \a value in the array \a xs. When breaking ties
+  the least index is returned. Undefined if \a value does not occur in \a xs.
+*/
+function $$E: arg_val(array [$$E] of $T: xs, $T: value) =
+  let { any: matches = [i | i in index_set(xs) where xs[i] = value] } in matches[1];
+/** @group stdlib.builtins.array
+  Return the index of the value \a value in the array \a xs. When breaking ties
+  the least index is returned. Returns absent if \a value does not occur in \a xs.
+*/
+function opt $$E: arg_val_weak(array [$$E] of $T: xs, $T: value) =
+  let {
+    any: matches = [i | i in index_set(xs) where xs[i] = value];
+  } in if length(matches) = 0 then <> else matches[1] endif;
+
+% Builtin versions of arg_val, arg_val_weak and first_duplicate for arrays of strings, integers
+% and enums. They build a hash map from values to indices on first use and reuse it for later
+% calls on the same array, so repeated lookups in one array take constant time.
+
+/** @group stdlib.builtins.array
+  Return the index of the value \a value in the array \a xs. When breaking ties
+  the least index is returned. Undefined if \a value does not occur in \a xs.
+*/
+function $$E: arg_val(array [$$E] of string: xs, string: value);
+/** @group stdlib.builtins.array
+  Return the index of the value \a value in the array \a xs. When breaking ties
+  the least index is returned. Returns absent if \a value does not occur in \a xs.
+*/
+function opt $$E: arg_val_weak(array [$$E] of string: xs, string: value);
+/** @group stdlib.builtins.array
+  Return the index of the value \a value in the array \a xs. When breaking ties
+  the least index is returned. Undefined if \a value does not occur in \a xs.
+*/
+function $$E: arg_val(array [$$E] of $$F: xs, $$F: value);
+/** @group stdlib.builtins.array
+  Return the index of the value \a value in the array \a xs. When breaking ties
+  the least index is returned. Returns absent if \a value does not occur in \a xs.
+*/
+function opt $$E: arg_val_weak(array [$$E] of $$F: xs, $$F: value);
+/** @group stdlib.builtins.array
+  Return a value that occurs more than once in the array \a xs, or absent if all
+  values in \a xs are distinct. If several values occur more than once, the one
+  whose second occurrence has the least index is returned.
+*/
+function opt string: first_duplicate(array [$$E] of string: xs);
+/** @group stdlib.builtins.array
+  Return a value that occurs more than once in the array \a xs, or absent if all
+  values in \a xs are distinct. If several values occur more than once, the one
+  whose second occurrence has the least index is returned.
+*/
+function opt $$F: first_duplicate(array [$$E] of $$F: xs);
+
+% The number of value-to-index maps built so far by arg_val, arg_val_weak and
+% first_duplicate. Only for testing that the maps are reused.
+function int: mzn_arg_val_index_builds();
+
 /** @group stdlib.builtins.array Return the set containing the elements of \a x */
 function var set of $$T: array2set(array [$X] of var $$T: x) :: promise_total =
   if length(x) = 0 then

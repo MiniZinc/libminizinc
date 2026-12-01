@@ -4942,20 +4942,20 @@ void register_builtins(Env& e) {
     std::vector<Type> t(2);
     t[0] = Type::parstring(1);
     t[1] = Type::parstring();
-    rb(env, m, ASTString("arg_val"), t, b_arg_val, true);
-    rb(env, m, ASTString("arg_val_weak"), t, b_arg_val_weak, true);
+    rb(env, m, ASTString("arg_val"), t, b_arg_val);
+    rb(env, m, ASTString("arg_val_weak"), t, b_arg_val_weak);
     t[0] = Type::parint(1);
     t[1] = Type::parint();
-    rb(env, m, ASTString("arg_val"), t, b_arg_val, true);
-    rb(env, m, ASTString("arg_val_weak"), t, b_arg_val_weak, true);
+    rb(env, m, ASTString("arg_val"), t, b_arg_val);
+    rb(env, m, ASTString("arg_val_weak"), t, b_arg_val_weak);
     t.resize(1);
-    rb(env, m, ASTString("first_duplicate"), t, b_first_duplicate, true);
+    rb(env, m, ASTString("first_duplicate"), t, b_first_duplicate);
     t[0] = Type::parstring(1);
-    rb(env, m, ASTString("first_duplicate"), t, b_first_duplicate, true);
+    rb(env, m, ASTString("first_duplicate"), t, b_first_duplicate);
   }
   {
     std::vector<Type> t;
-    rb(env, m, ASTString("mzn_arg_val_index_builds"), t, b_arg_val_index_builds, true);
+    rb(env, m, ASTString("mzn_arg_val_index_builds"), t, b_arg_val_index_builds);
   }
   {
     std::vector<Type> t(1);
