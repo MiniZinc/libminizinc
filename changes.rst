@@ -42,6 +42,7 @@ Bug fixes:
 -  Fix a crash in the optimiser after it unifies two variables, caused by an
    ordering of variable occurrences that changed with the unification
    (:bugref:`1124`).
+-  Fix the ``var opt bool`` decomposition of the `arg_max_weak` constraint.
 
 .. _v2.11.0:
 
