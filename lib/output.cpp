@@ -1971,7 +1971,8 @@ void create_output(EnvI& e, FlatteningOptions::OutputMode outputMode, bool outpu
                   // and if none of the contents of its array literal (if present)
                   // has a reverse mapper.
                   bool needOutputAnn = !reallyFlat->type().isOpt();
-                  if (auto* al = Expression::dynamicCast<ArrayLit>(reallyFlat->e())) {
+                  auto* rhsDecl = Expression::cast<VarDecl>(follow_id_to_decl(reallyFlat));
+                  if (auto* al = Expression::dynamicCast<ArrayLit>(rhsDecl->e())) {
                     for (unsigned int i = 0; i < al->size(); i++) {
                       if (Id* id = Expression::dynamicCast<Id>((*al)[i])) {
                         if (env.reverseMappers.find(id) != env.reverseMappers.end()) {
