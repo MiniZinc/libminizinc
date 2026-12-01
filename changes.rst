@@ -29,6 +29,8 @@ Changes:
    as needed to read back as the same value, instead of always rounding to 16
    significant digits. For example, ``show(0.1 + 0.2)`` now prints
    ``0.30000000000000004``. Use ``format`` to print fewer digits.
+-  Add the ``index_sets`` builtin, which returns the index sets of an array of
+   up to six dimensions as a tuple.
 
 Bug fixes:
 ^^^^^^^^^^

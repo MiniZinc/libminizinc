@@ -524,6 +524,25 @@ function set of $$I: index_set_5of6(array [$$E, $$F, $$G, $$H, $$I, $$J] of any 
 /** @group stdlib.builtins.array Return index set of sixth dimension of 6-dimensional array \a x */
 function set of $$J: index_set_6of6(array [$$E, $$F, $$G, $$H, $$I, $$J] of any $U: x);
 
+/** @group stdlib.builtins.array Return the index set of one-dimensional array \a x as a tuple */
+function tuple(set of $$E): index_sets(array [$$E] of any $U: x);
+/** @group stdlib.builtins.array Return the index sets of two-dimensional array \a x as a tuple */
+function tuple(set of $$E, set of $$F): index_sets(array [$$E, $$F] of any $U: x);
+/** @group stdlib.builtins.array Return the index sets of 3-dimensional array \a x as a tuple */
+function tuple(set of $$E, set of $$F, set of $$G): index_sets(array [$$E, $$F, $$G] of any $U: x);
+/** @group stdlib.builtins.array Return the index sets of 4-dimensional array \a x as a tuple */
+function tuple(set of $$E, set of $$F, set of $$G, set of $$H): index_sets(
+  array [$$E, $$F, $$G, $$H] of any $U: x,
+);
+/** @group stdlib.builtins.array Return the index sets of 5-dimensional array \a x as a tuple */
+function tuple(set of $$E, set of $$F, set of $$G, set of $$H, set of $$I): index_sets(
+  array [$$E, $$F, $$G, $$H, $$I] of any $U: x,
+);
+/** @group stdlib.builtins.array Return the index sets of 6-dimensional array \a x as a tuple */
+function tuple(set of $$E, set of $$F, set of $$G, set of $$H, set of $$I, set of $$J): index_sets(
+  array [$$E, $$F, $$G, $$H, $$I, $$J] of any $U: x,
+);
+
 /** @group stdlib.builtins.array Return array \a x coerced to index set 1..length(\a x).
   Coercions are performed by considering the array \a x in row-major order. */
 function array [int] of any $V: array1d(array [$U] of any $V: x);
