@@ -921,6 +921,28 @@ Ref<IntSetVal> b_index_set6(EnvI& env, Call* call) {
   }
   return b_index_set(env, call->arg(0), 6U);
 }
+Ref<Expression> b_index_sets(EnvI& env, Call* call) {
+  if (call->argCount() != 1) {
+    throw EvalError(env, Location(), "index_sets needs exactly one argument");
+  }
+  // Evaluate an array that is not an identifier only once, not once per dimension
+  Ref<ArrayLit> al;
+  Expression* x = call->arg(0);
+  if (!Expression::isa<Id>(x)) {
+    al = eval_array_lit(env, x);
+    x = al;
+  }
+  Type t = Expression::type(call);
+  TupleType* tt = env.getTupleType(t);
+  std::vector<Ref<Expression>> fields(tt->size());
+  for (unsigned int i = 0; i < tt->size(); i++) {
+    fields[i] = make<SetLit>(Expression::loc(call).introduce(), b_index_set(env, x, i + 1));
+    Expression::type(fields[i], (*tt)[i]);
+  }
+  auto ret = ArrayLit::constructTuple(Expression::loc(call).introduce(), raw(fields));
+  ret->type(t);
+  return ret;
+}
 
 IntVal b_min_parsetint(EnvI& env, Call* call) {
   assert(call->argCount() == 1);
@@ -4090,6 +4112,9 @@ void register_builtins(Env& e) {
     rb(env, m, ASTString("index_set_4of6"), t_anyarray6, b_index_set4);
     rb(env, m, ASTString("index_set_5of6"), t_anyarray6, b_index_set5);
     rb(env, m, ASTString("index_set_6of6"), t_anyarray6, b_index_set6);
+  }
+  for (int dims = 1; dims <= 6; dims++) {
+    rb(env, m, ASTString("index_sets"), {Type::optvartop(dims)}, b_index_sets);
   }
   { rb(env, m, env.constants.ids.array1d, {Type::optvartop(-1)}, b_array1d_list); }
   {
