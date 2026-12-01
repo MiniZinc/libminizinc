@@ -17,6 +17,18 @@ Changes:
    a MiniZinc update (:bugref:`1110`). Gurobi also uses ``GUROBI_HOME``, and
    CPLEX also finds Community edition installs. The newest version in the first
    location that has one is loaded.
+-  Allow ranges in set literals whose members are all number literals, such as
+   ``{1, 3..1000, 50000..50100}`` and ``{0.0..<1.0, 2.5}``. The parser
+   constructs such sets directly, which makes reading large sets from data
+   files faster. Sets are now printed in this form (e.g. by ``show`` and in the
+   ``.ozn`` file), so sets with few holes no longer list all their elements.
+   FlatZinc keeps listing all elements unless the solver configuration sets
+   ``supportsFznSetRanges`` (or ``--fzn-set-ranges`` is given).
+-  Add the half-open float ranges ``a..<b``, ``a<..b`` and ``a<..<b``.
+-  Print floats (in FlatZinc, ``show`` and solution output) with as many digits
+   as needed to read back as the same value, instead of always rounding to 16
+   significant digits. For example, ``show(0.1 + 0.2)`` now prints
+   ``0.30000000000000004``. Use ``format`` to print fewer digits.
 
 Bug fixes:
 ^^^^^^^^^^

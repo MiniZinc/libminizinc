@@ -1031,7 +1031,7 @@ void* Lowerer::reduce(const TFReduction* r) {
             "empty set literals written as `∅' are not supported by this version of MiniZinc");
       return nullptr;
     }
-    return _owned.keep(make<SetLit>(l, members(r)));
+    return _owned.keep(make_set_literal(l, members(r)));
   }
   if (sym == _s.tupleLiteral) {
     return _owned.keep(ArrayLit::constructTuple(l, members(r)));

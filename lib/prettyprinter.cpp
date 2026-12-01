@@ -130,6 +130,82 @@ void pp_floatval(std::ostream& os, const FloatVal& fv, bool hexFloat) {
   os << fv;
 }
 
+namespace {
+/// Print \a s for FlatZinc consumers that do not accept ranges in set literals: a single range, or
+/// all elements
+void print_set_elements(std::ostream& os, const IntSetVal& s) {
+  if (s.empty()) {
+    os << "1..0";
+  } else if (s.size() == 1) {
+    os << s.min(0) << ".." << s.max(0);
+  } else {
+    if (!s.min(0).isFinite()) {
+      os << s.min(0) << ".." << s.max(0) << " union ";
+    }
+    std::stringstream ss;
+    ss << "{";
+    bool first = true;
+    for (IntSetRanges isr(&s); isr(); ++isr) {
+      if (isr.min().isFinite() && isr.max().isFinite()) {
+        for (IntVal i = isr.min(); i <= isr.max(); i++) {
+          if (!first) {
+            ss << ",";
+          }
+          first = false;
+          ss << i;
+        }
+      }
+    }
+    ss << "}";
+    if (first) {
+      os << s.min(s.size() - 1) << ".." << s.max(s.size() - 1);
+    } else {
+      os << ss.str();
+      if (!s.max(s.size() - 1).isFinite()) {
+        os << " union " << s.min(s.size() - 1) << ".." << s.max(s.size() - 1);
+      }
+    }
+  }
+}
+
+/// Print \a s for FlatZinc consumers that do not accept ranges in set literals: a single range, all
+/// elements, or a union of ranges
+void print_set_elements(std::ostream& os, const FloatSetVal& s) {
+  if (s.empty()) {
+    os << "1.0..0.0";
+    return;
+  }
+  bool allSingleton = true;
+  for (FloatSetRanges isr(&s); isr(); ++isr) {
+    if (isr.min() != isr.max()) {
+      allSingleton = false;
+      break;
+    }
+  }
+  if (allSingleton && s.size() != 1) {
+    os << "{";
+    bool first = true;
+    for (FloatSetRanges isr(&s); isr(); ++isr) {
+      if (!first) {
+        os << ",";
+      }
+      first = false;
+      os << isr.min();
+    }
+    os << "}";
+  } else {
+    bool first = true;
+    for (FloatSetRanges isr(&s); isr(); ++isr) {
+      if (!first) {
+        os << " union ";
+      }
+      first = false;
+      os << isr.min() << ".." << isr.max();
+    }
+  }
+}
+}  // namespace
+
 bool pp_type_is_any(const VarDecl* vd) {
   if (vd->type().structBT()) {
     // Check if the type needs to be printed as "any"
@@ -158,12 +234,22 @@ template <bool trace>
 class PlainPrinter {
 private:
   bool _flatZinc;
+  bool _setElements;
   EnvI* _env;
   std::ostream& _os;
 
+  template <class S>
+  void printSet(const S& s) {
+    if (_setElements) {
+      print_set_elements(_os, s);
+    } else {
+      _os << s;
+    }
+  }
+
 public:
-  PlainPrinter(std::ostream& os, bool flatZinc, EnvI* env)
-      : _env(env), _os(os), _flatZinc(flatZinc) {}
+  PlainPrinter(std::ostream& os, bool flatZinc, EnvI* env, bool setElements = false)
+      : _env(env), _os(os), _flatZinc(flatZinc), _setElements(setElements) {}
 
   void p(const Type& type, const Expression* e) {
     if (type.any() && e != nullptr) {
@@ -327,14 +413,14 @@ public:
             if (sl->isv()->empty() && !_flatZinc) {
               _os << "{}";
             } else {
-              _os << *sl->isv();
+              printSet(*sl->isv());
             }
           }
         } else if (sl->fsv() != nullptr) {
           if (sl->fsv()->empty() && !_flatZinc) {
             _os << "{}";
           } else {
-            _os << *sl->fsv();
+            printSet(*sl->fsv());
           }
         } else {
           _os << "{";
@@ -1395,58 +1481,41 @@ public:
             dl = new DocumentList("{true}", "", "");
           }
         }
+      } else if (sl->isv()->empty()) {
+        dl = new DocumentList("1..0", "", "");
+      } else if (sl->isv()->size() == 1) {
+        std::ostringstream oss;
+        oss << *sl->isv();
+        dl = new DocumentList(oss.str(), "", "");
       } else {
-        if (sl->isv()->empty()) {
-          dl = new DocumentList("1..0", "", "");
-        } else if (sl->isv()->size() == 1) {
-          dl = new DocumentList("", "..", "");
-          {
-            std::ostringstream oss;
-            oss << sl->isv()->min(0);
+        dl = new DocumentList("{", ", ", "}", true);
+        for (IntSetRanges isr(sl->isv()); isr(); ++isr) {
+          std::ostringstream oss;
+          if (isr.min().isFinite() && isr.max().isFinite() &&
+              isr.max().toInt() - isr.min().toInt() == 1) {
+            oss << isr.min();
             dl->addDocumentToList(new StringDocument(oss.str()));
+            oss.str("");
+            oss << isr.max();
+          } else {
+            print_set_literal_member(oss, isr.min(), isr.max());
           }
-          {
-            std::ostringstream oss;
-            oss << sl->isv()->max(0);
-            dl->addDocumentToList(new StringDocument(oss.str()));
-          }
-        } else {
-          dl = new DocumentList("{", ", ", "}", true);
-          IntSetRanges isr(sl->isv());
-          for (Ranges::ToValues<IntSetRanges> isv(isr); isv(); ++isv) {
-            std::ostringstream oss;
-            oss << isv.val();
-            dl->addDocumentToList(new StringDocument(oss.str()));
-          }
+          dl->addDocumentToList(new StringDocument(oss.str()));
         }
       }
     } else if (sl->fsv() != nullptr) {
-      if (sl->fsv()->empty()) {
-        dl = new DocumentList("1.0..0.0", "", "");
-      } else if (sl->fsv()->size() == 1) {
-        dl = new DocumentList("", "..", "");
-        {
-          std::ostringstream oss;
-          pp_floatval(oss, sl->fsv()->min(0));
-          dl->addDocumentToList(new StringDocument(oss.str()));
-        }
-        {
-          std::ostringstream oss;
-          pp_floatval(oss, sl->fsv()->max(0));
-          dl->addDocumentToList(new StringDocument(oss.str()));
-        }
+      std::ostringstream oss;
+      oss << *sl->fsv();
+      if (oss.str()[0] != '{') {
+        dl = new DocumentList(oss.str(), "", "");
       } else {
-        dl = new DocumentList("", " union ", "", true);
-        FloatSetRanges fsr(sl->fsv());
-        for (; fsr(); ++fsr) {
-          std::ostringstream oss;
-          pp_floatval(oss, fsr.min());
-          oss << "..";
-          pp_floatval(oss, fsr.max());
-          dl->addDocumentToList(new StringDocument(oss.str()));
+        dl = new DocumentList("{", ", ", "}", true);
+        for (FloatSetRanges fsr(sl->fsv()); fsr(); ++fsr) {
+          std::ostringstream member;
+          print_set_literal_member(member, fsr.min(), fsr.max());
+          dl->addDocumentToList(new StringDocument(member.str()));
         }
       }
-
     } else {
       dl = new DocumentList("{", ", ", "}", true);
       for (unsigned int i = 0; i < sl->v().size(); i++) {
@@ -2349,13 +2418,13 @@ void Printer::p(const Item* i) {
 }
 
 void Printer::trace(const Expression* e) {
-  PlainPrinter<true> p(_os, _flatZinc, _env);
+  PlainPrinter<true> p(_os, _flatZinc, _env, _setElements);
   p.p(e);
 }
 
 void Printer::print(const Expression* e) {
   if (_width == 0) {
-    PlainPrinter<false> p(_os, _flatZinc, _env);
+    PlainPrinter<false> p(_os, _flatZinc, _env, _setElements);
     p.p(e);
   } else {
     init();
@@ -2366,7 +2435,7 @@ void Printer::print(const Expression* e) {
 }
 void Printer::print(const Item* i) {
   if (_width == 0) {
-    PlainPrinter<false> p(_os, _flatZinc, _env);
+    PlainPrinter<false> p(_os, _flatZinc, _env, _setElements);
     p.p(i);
   } else {
     init();
@@ -2375,7 +2444,7 @@ void Printer::print(const Item* i) {
 }
 void Printer::print(const Model* m) {
   if (_width == 0) {
-    PlainPrinter<false> p(_os, _flatZinc, _env);
+    PlainPrinter<false> p(_os, _flatZinc, _env, _setElements);
     for (auto* i : *m) {
       p.p(i);
     }

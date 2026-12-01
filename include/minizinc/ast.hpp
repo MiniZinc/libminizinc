@@ -200,12 +200,14 @@ inline Ref<FloatLit> FloatLit::a(MiniZinc::FloatVal v) {
 inline SetLit::SetLit(const Location& loc, const std::vector<Expression*>& v)
     : BoxedExpression(loc, E_SETLIT, Type()), _v(ASTExprVec<Expression>(v)) {
   _u.isv = nullptr;
+  _flag1 = false;
   rehash();
 }
 
 inline SetLit::SetLit(const Location& loc, const ASTExprVec<Expression>& v)
     : BoxedExpression(loc, E_SETLIT, Type()), _v(v) {
   _u.isv = nullptr;
+  _flag1 = false;
   rehash();
 }
 
@@ -213,6 +215,7 @@ inline SetLit::SetLit(const Location& loc, IntSetVal* isv)
     : BoxedExpression(loc, E_SETLIT, Type()) {
   _type = Type::parsetint();
   _u.isv = isv;
+  _flag1 = false;
   rehash();
 }
 
@@ -220,6 +223,7 @@ inline SetLit::SetLit(const Location& loc, FloatSetVal* fsv)
     : BoxedExpression(loc, E_SETLIT, Type()) {
   _type = Type::parsetfloat();
   _u.fsv = fsv;
+  _flag1 = false;
   rehash();
 }
 

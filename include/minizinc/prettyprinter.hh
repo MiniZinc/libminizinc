@@ -30,6 +30,7 @@ private:
   std::ostream& _os;
   int _width;
   bool _flatZinc;
+  bool _setElements = false;
 
   void init();
   void p(Document* d);
@@ -38,6 +39,10 @@ private:
 public:
   Printer(std::ostream& os, int width = 80, bool flatZinc = true, EnvI* env = nullptr);
   ~Printer();
+
+  /// Print sets with more than one range as all their elements (as required by FlatZinc consumers
+  /// that do not accept ranges in set literals), rather than as set literals of ranges
+  void setElements(bool b) { _setElements = b; }
 
   void trace(const Expression* e);
   void print(const Expression* e);

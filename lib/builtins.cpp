@@ -576,6 +576,21 @@ Ref<IntSetVal> b_dotdot(EnvI& env, Call* call) {
   IntVal b = eval_int(env, call->arg(1));
   return IntSetVal::a(a, b);
 }
+Ref<FloatSetVal> b_dotdot_float_open(EnvI& env, Call* call, bool minOpen, bool maxOpen) {
+  assert(call->argCount() == 2);
+  FloatVal a = eval_float(env, call->arg(0));
+  FloatVal b = eval_float(env, call->arg(1));
+  return FloatSetVal::a(minOpen ? next_float(a, true) : a, maxOpen ? next_float(b, false) : b);
+}
+Ref<FloatSetVal> b_dotdot_le_float(EnvI& env, Call* call) {
+  return b_dotdot_float_open(env, call, false, true);
+}
+Ref<FloatSetVal> b_le_dotdot_float(EnvI& env, Call* call) {
+  return b_dotdot_float_open(env, call, true, false);
+}
+Ref<FloatSetVal> b_le_dotdot_le_float(EnvI& env, Call* call) {
+  return b_dotdot_float_open(env, call, true, true);
+}
 
 IntVal b_sum_int(EnvI& env, Call* call) {
   assert(call->argCount() == 1);
@@ -4021,6 +4036,9 @@ void register_builtins(Env& e) {
   {
     std::vector<Type> t({Type::parfloat(), Type::parfloat()});
     rb(env, m, ASTString("'/'"), t, b_fdiv);
+    rb(env, m, ASTString("'..<'"), t, b_dotdot_le_float);
+    rb(env, m, ASTString("'<..'"), t, b_le_dotdot_float);
+    rb(env, m, ASTString("'<..<'"), t, b_le_dotdot_le_float);
   }
   {
     std::vector<Type> t(2);

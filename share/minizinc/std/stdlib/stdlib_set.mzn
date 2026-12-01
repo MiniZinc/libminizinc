@@ -83,6 +83,13 @@ function set of $$E: '<..'($$E: a, $$E: b) =
 function set of $$E: '<..<'($$E: a, $$E: b) =
   if enum2int(b) - enum2int(a) <= 1 then {} else enum_next(a)..enum_prev(b) endif;
 
+/** @group stdlib.builtins.set Return the set of floats \(\{x \mid \a a \leq x < \a b\}\) */
+function set of float: '..<'(float: a, float: b);
+/** @group stdlib.builtins.set Return the set of floats \(\{x \mid \a a < x \leq \a b\}\) */
+function set of float: '<..'(float: a, float: b);
+/** @group stdlib.builtins.set Return the set of floats \(\{x \mid \a a < x < \a b\}\) */
+function set of float: '<..<'(float: a, float: b);
+
 /** @group stdlib.builtins.set Return the set \(\{\a a,\ldots,\a b-1\}\) */
 function set of $$E: '..o'($$E: a) = a..max(enum_of(a));
 /** @group stdlib.builtins.set Return the set \(\{\a a,\ldots,\a b-1\}\) */

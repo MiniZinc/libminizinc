@@ -1902,6 +1902,22 @@ Ref<Expression> add_coercion(EnvI& env, Model* m, Expression* e, const Location&
   return add_coercion(env, m, e, loc_default, Expression::type(funarg));
 }
 
+namespace {
+/// Whether \a e is a range such as `a..b` or `a..<b` (rather than another set expression)
+bool is_range(Expression* e) {
+  if (auto* sl = Expression::dynamicCast<SetLit>(e)) {
+    return sl->evaluated() && !sl->braced();
+  }
+  if (auto* bo = Expression::dynamicCast<BinOp>(e)) {
+    return bo->op() == BOT_DOTDOT;
+  }
+  if (auto* c = Expression::dynamicCast<Call>(e)) {
+    return c->id() == "'..<'" || c->id() == "'<..'" || c->id() == "'<..<'";
+  }
+  return false;
+}
+}  // namespace
+
 template <bool ignoreVarDecl>
 class Typer {
 private:
@@ -1956,6 +1972,11 @@ public:
         throw TypeError(_env, Expression::loc(sl->v()[i]), "set literals cannot contain arrays");
       }
       if (vi_t.st() == Type::ST_SET) {
+        if (is_range(sl->v()[i])) {
+          throw TypeError(_env, Expression::loc(sl->v()[i]),
+                          "a set literal can only contain ranges if all its members are number "
+                          "literals or ranges of number literals");
+        }
         throw TypeError(_env, Expression::loc(sl->v()[i]), "set literals cannot contain sets");
       }
       if (vi_t.structBT()) {

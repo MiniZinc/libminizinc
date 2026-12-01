@@ -125,6 +125,8 @@ void Flattener::printHelp(std::ostream& os) const {
      << "  --ozn, --output-ozn-to-file <file>\n    Filename for model output specification "
         "(--ozn- "
         "for none)\n"
+     << "  --fzn-set-ranges\n    Allow ranges in the set literals of the generated FlatZinc, such "
+        "as\n    {1,3..5}, instead of listing all elements.\n"
      << "  --keep-paths\n    Don't remove path annotations from FlatZinc\n"
      << "  --output-paths\n    Output a symbol table (.paths file)\n"
      << "  --output-paths-to-file <file>\n    Output a symbol table (.paths file) to <file>\n"
@@ -236,6 +238,8 @@ bool Flattener::processOption(int& i, std::vector<std::string>& argv,
     } else {
       return false;
     }
+  } else if (cop.getOption("--fzn-set-ranges")) {
+    _flags.fznSetRanges = true;
   } else if (cop.getOption("--output-paths")) {
     _fopts.collectMznPaths = true;
   } else if (cop.getOption("--output-paths-to-file", &buffer)) {
@@ -1118,6 +1122,7 @@ void Flattener::flatten(const std::string& modelString, const std::string& model
           switch (_flags.fznFormat) {
             case FlattenerFlags::FF_FZN: {
               Printer p(_os, 0, true, &env->envi());
+              p.setElements(!_flags.fznSetRanges);
               p.print(env->flat());
             } break;
             case FlattenerFlags::FF_JSON: {
@@ -1145,6 +1150,7 @@ void Flattener::flatten(const std::string& modelString, const std::string& model
               ofs << '\n';
               ofs << "% Command line invocation: " << _cmdlineStr << "\n\n";
               Printer p(ofs, 0, true, &env->envi());
+              p.setElements(!_flags.fznSetRanges);
               p.print(env->flat());
             } break;
             case FlattenerFlags::FF_JSON: {
