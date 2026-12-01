@@ -118,6 +118,7 @@ private:
     bool shave = false;
     enum FznFormat { FF_FZN, FF_JSON };
     FznFormat fznFormat = FF_FZN;
+    bool fznSetRanges = false;
     bool noOutputOzn = false;
     bool keepMznPaths = false;
     bool outputFznStdout = false;

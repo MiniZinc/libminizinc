@@ -236,6 +236,13 @@
 
 % Set literals
 <set-literal> ::= "{" [ <expr> "," ... ] "}"
+                | "{" [ <set-literal-member> "," ... ] "}"
+
+<set-literal-member> ::= <number-literal> [ <range-op> <number-literal> ]
+
+<number-literal> ::= [ "-" ] <int-literal> | [ "-" ] <float-literal> | [ "-" ] "infinity"
+
+<range-op> ::= ".." | "..<" | "<.." | "<..<"
 
 % Set comprehensions
 <set-comp> ::= "{" <expr> "|" <comp-tail> "}"

@@ -1219,6 +1219,7 @@ Here is a list of all configuration options recognised by the configuration file
 - ``supportsFzn`` (bool, default ``true``): Whether the solver can run FlatZinc. This should be the case for most solvers.  [Deprecated, use ``inputType``]
 - ``supportsNL`` (bool, default ``false``): Whether the solver supports NL input. Used for non-linear solvers.  [Deprecated, use ``inputType``]
 - ``needsSolns2Out`` (bool, default ``true``): Whether the output of the solver needs to be passed through the MiniZinc output processor.
+- ``supportsFznSetRanges`` (bool, default ``false``): Whether the solver's FlatZinc parser accepts ranges in set literals, such as ``{1,3..5,10..20}`` (and ``{0.0..<1.0,2.0}`` for sets of floats). Otherwise, MiniZinc lists all elements of a set that is not a single range. This is equivalent to passing ``--fzn-set-ranges`` to the generic FlatZinc driver.
 - ``needsMznExecutable`` (bool, default ``false``): Whether the solver needs to know the location of the MiniZinc executable. If true, it will be passed to the solver using the ``mzn-executable`` option.
 - ``needsStdlibDir`` (bool, default ``false``): Whether the solver needs to know the location of the MiniZinc standard library directory. If true, it will be passed to the solver using the ``stdlib-dir`` option.
 - ``isGUIApplication`` (bool, default ``false``): Whether the solver has its own graphical user interface, which means that MiniZinc will detach from the process and not wait for it to finish or to produce any output.

@@ -369,6 +369,8 @@ SolverConfig SolverConfig::load(const std::string& filename) {
             sc._needsStdlibDir = get_bool(ai);
           } else if (ai->id() == "needsPathsFile") {
             sc._needsPathsFile = get_bool(ai);
+          } else if (ai->id() == "supportsFznSetRanges") {
+            sc._supportsFznSetRanges = get_bool(ai);
           } else if (ai->id() == "tags") {
             std::vector<std::string> loaded = get_string_list(ai);
             std::vector<std::string> tags;
@@ -554,6 +556,7 @@ std::string SolverConfig::toJSON(const SolverConfigs& configs) const {
   oss << "  \"needsMznExecutable\": " << (needsMznExecutable() ? "true" : "false") << ",\n";
   oss << "  \"needsStdlibDir\": " << (needsStdlibDir() ? "true" : "false") << ",\n";
   oss << "  \"needsPathsFile\": " << (needsPathsFile() ? "true" : "false") << ",\n";
+  oss << "  \"supportsFznSetRanges\": " << (supportsFznSetRanges() ? "true" : "false") << ",\n";
   oss << "  \"isGUIApplication\": " << (isGUIApplication() ? "true" : "false") << ",\n";
   oss << "  \"isInteractive\": " << (isInteractive() ? "true" : "false") << "\n";
   oss << "}";

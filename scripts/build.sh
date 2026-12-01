@@ -29,9 +29,10 @@ ${CMAKE_WRAPPER:-} cmake -S "$ROOT" -B "$ROOT/build" -G "${CMAKE_GENERATOR:-Ninj
   -DCMAKE_FIND_ROOT_PATH="${CMAKE_FIND_ROOT_PATH:-}" \
   -DCMAKE_INSTALL_PREFIX="$ROOT/minizinc" \
   -DCMAKE_OSX_ARCHITECTURES="${CMAKE_OSX_ARCHITECTURES:-arm64}" \
-  -DCMAKE_OSX_DEPLOYMENT_TARGET="12.0" 2>&1 | tee "$ROOT/configure.log"
+  -DCMAKE_OSX_DEPLOYMENT_TARGET="13.3" 2>&1 | tee "$ROOT/configure.log"
   # Deployment target stated, not inherited: otherwise the binaries take the
-  # runner image's own macOS version as their floor. Matches vendor and the IDE.
+  # runner image's own macOS version as their floor. 13.3 is the first release
+  # whose libc++ has std::to_chars for floating point (shortest float printing).
 
 # CMake reports a missing optional backend as a status message, so a build that
 # silently lost one still succeeds and publishes -- musl shipped without CBC that

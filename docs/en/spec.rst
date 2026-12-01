@@ -1871,6 +1871,24 @@ The type-insts of all elements in a literal set must be the same, or
 coercible to the same type-inst (as in the last example above, where the
 integer :mzn:`1` will be coerced to a :mzn:`float`).
 
+A set literal whose members are all number literals (integers, floats or
+:mzn:`infinity`, possibly negated) can also contain ranges between number
+literals, including the half-open ranges :mzn:`a..<b`, :mzn:`a<..b` and
+:mzn:`a<..<b`. The set is the union of its members. For example:
+
+.. code-block:: minizinc
+
+  { 1, 3..1000, 50000..50100 }
+  { -infinity..0, 5 }
+  { 0.0..<1.0, 2.5 }
+
+Ranges are not allowed in a set literal that contains other expressions such
+as identifiers, so :mzn:`{ 1, n..5 }` is an error (use
+:mzn:`{ 1 } union n..5` instead). This is also how sets are printed, for
+example by :mzn:`show`: ranges of three or more integers are printed as
+ranges, and a bound of a float range is printed as an open bound when that is
+shorter (e.g. :mzn:`0.0..<1.0` rather than :mzn:`0.0..0.9999999999999999`).
+
 
 .. _spec-set-comprehensions:
 

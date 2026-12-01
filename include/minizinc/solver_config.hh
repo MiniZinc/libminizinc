@@ -86,6 +86,8 @@ protected:
   bool _needsStdlibDir = false;
   /// Whether solver needs path to symbol table (paths file) (passed as --paths)
   bool _needsPathsFile = false;
+  /// Whether the solver's FlatZinc parser accepts ranges in set literals (e.g. `{1,3..5}`)
+  bool _supportsFznSetRanges = false;
   /// Supported standard command line flags
   std::vector<std::string> _stdFlags;
   /// The flags (or arguments) always passed to the solver
@@ -196,6 +198,11 @@ public:
   bool needsPathsFile() const { return _needsPathsFile; }
   /// Set whether solver needs path to symbol table (paths file)
   void needsPathsFile(bool b) { _needsPathsFile = b; }
+
+  /// Whether the solver's FlatZinc parser accepts ranges in set literals (e.g. `{1,3..5}`)
+  bool supportsFznSetRanges() const { return _supportsFznSetRanges; }
+  /// Set whether the solver's FlatZinc parser accepts ranges in set literals
+  void supportsFznSetRanges(bool b) { _supportsFznSetRanges = b; }
 
   /// Return short description
   std::string description() const { return _description; }

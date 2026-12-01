@@ -724,6 +724,11 @@ public:
   bool evaluated() const { return _u.isv != nullptr; }
   /// Set integer set value
   void fsv(Arg<FloatSetVal> val) { RC::set(_u.fsv, val); }
+  /// Whether the parser constructed this set from a literal in braces (as opposed to a range such
+  /// as `1..3`, which may be part of a set literal)
+  bool braced() const { return _flag1; }
+  /// Set whether the parser constructed this set from a literal in braces
+  void braced(bool b) { _flag1 = b; }
   /// Recompute hash value
   void rehash();
 };

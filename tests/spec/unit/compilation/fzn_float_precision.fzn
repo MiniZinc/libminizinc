@@ -1,0 +1,3 @@
+var 0.0..2.9999999999999996: x:: output_var;
+var 0.30000000000000004..1.0: y:: output_var;
+solve  satisfy;

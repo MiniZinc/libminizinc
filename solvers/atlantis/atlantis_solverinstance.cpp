@@ -44,6 +44,7 @@ void AtlantisSolverInstance::processFlatZinc() {
   std::stringstream ss;
   {  // Context to print FZN file
     Printer p(ss, 0, true, &_env.envi());
+    p.setElements(true);
     for (FunctionIterator it = _fzn->functions().begin(); it != _fzn->functions().end(); ++it) {
       if (!it->removed()) {
         Item& item = *it;

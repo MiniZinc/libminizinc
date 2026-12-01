@@ -1867,7 +1867,7 @@ set_literal :
       { $$ = KEEP(make<SetLit>(@$, std::vector<Expression*>())); }
     | '{' expr_list '}'
       { if ($2) {
-          $$ = KEEP(make<SetLit>(@$, *$2));
+          $$ = KEEP(make_set_literal(@$, *$2));
         } else {
           $$ = nullptr;
         }

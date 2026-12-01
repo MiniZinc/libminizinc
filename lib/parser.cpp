@@ -262,6 +262,133 @@ std::string ParserState::canonicalFilename(const std::string& f) const {
 }
 
 namespace {
+/// A member of a set literal that is a number or a range of numbers, with open bounds for `..<`,
+/// `<..` and `<..<`
+struct LiteralRange {
+  bool isFloat = false;
+  FloatVal min;
+  FloatVal max;
+  IntVal imin;
+  IntVal imax;
+  bool minOpen = false;
+  bool maxOpen = false;
+};
+
+/// Read the number literal \a e into \a i or \a f, returning whether it is one
+bool number_literal(Expression* e, IntVal& i, FloatVal& f, bool& isFloat) {
+  if (Expression::isa<IntLit>(e)) {
+    i = IntLit::v(Expression::cast<IntLit>(e));
+    f = i;
+    isFloat = false;
+    return true;
+  }
+  if (Expression::isa<FloatLit>(e)) {
+    f = FloatLit::v(Expression::cast<FloatLit>(e));
+    isFloat = true;
+    return true;
+  }
+  return false;
+}
+
+/// Read the member \a e of a set literal into \a r, returning whether it is a number or a range of
+/// numbers
+bool literal_range(Expression* e, LiteralRange& r) {
+  if (e == nullptr) {
+    return false;
+  }
+  if (number_literal(e, r.imin, r.min, r.isFloat)) {
+    r.imax = r.imin;
+    r.max = r.min;
+    return true;
+  }
+  // The parser turns a range of integer literals into a set, but a set in braces is not a range
+  if (auto* sl = Expression::dynamicCast<SetLit>(e)) {
+    IntSetVal* isv = sl->isv();
+    if (isv == nullptr || sl->braced() || sl->type().bt() != Type::BT_INT) {
+      return false;
+    }
+    if (isv->empty()) {
+      r.imin = 1;
+      r.imax = 0;
+    } else {
+      r.imin = isv->min();
+      r.imax = isv->max();
+    }
+    r.min = r.imin;
+    r.max = r.imax;
+    return true;
+  }
+  Expression* lhs = nullptr;
+  Expression* rhs = nullptr;
+  if (auto* bo = Expression::dynamicCast<BinOp>(e)) {
+    if (bo->op() != BOT_DOTDOT) {
+      return false;
+    }
+    lhs = bo->lhs();
+    rhs = bo->rhs();
+  } else if (auto* c = Expression::dynamicCast<Call>(e)) {
+    if (c->argCount() != 2) {
+      return false;
+    }
+    if (c->id() == "'..<'") {
+      r.maxOpen = true;
+    } else if (c->id() == "'<..'") {
+      r.minOpen = true;
+    } else if (c->id() == "'<..<'") {
+      r.minOpen = true;
+      r.maxOpen = true;
+    } else {
+      return false;
+    }
+    lhs = c->arg(0);
+    rhs = c->arg(1);
+  } else {
+    return false;
+  }
+  bool lhsFloat = false;
+  bool rhsFloat = false;
+  if (!number_literal(lhs, r.imin, r.min, lhsFloat) ||
+      !number_literal(rhs, r.imax, r.max, rhsFloat)) {
+    return false;
+  }
+  r.isFloat = lhsFloat || rhsFloat;
+  return true;
+}
+}  // namespace
+
+Ref<SetLit> make_set_literal(const Location& loc, const std::vector<Expression*>& members) {
+  std::vector<LiteralRange> ranges(members.size());
+  bool isFloat = false;
+  bool literal = !members.empty();
+  for (size_t i = 0; literal && i < members.size(); i++) {
+    literal = literal_range(members[i], ranges[i]);
+    isFloat = isFloat || ranges[i].isFloat;
+  }
+  if (!literal) {
+    return make<SetLit>(loc, members);
+  }
+  Ref<SetLit> sl;
+  if (isFloat) {
+    std::vector<FloatSetVal::Range> fr;
+    fr.reserve(ranges.size());
+    for (const auto& r : ranges) {
+      fr.emplace_back(r.minOpen ? next_float(r.min, true) : r.min,
+                      r.maxOpen ? next_float(r.max, false) : r.max);
+    }
+    sl = make<SetLit>(loc, FloatSetVal::aUnion(std::move(fr)));
+  } else {
+    std::vector<IntSetVal::Range> ir;
+    ir.reserve(ranges.size());
+    for (const auto& r : ranges) {
+      ir.emplace_back(r.minOpen ? r.imin.plus(1) : r.imin, r.maxOpen ? r.imax.minus(1) : r.imax);
+    }
+    sl = make<SetLit>(loc, IntSetVal::aUnion(std::move(ir)));
+  }
+  sl->braced(true);
+  return sl;
+}
+
+namespace {
 /// The filenames directly included by globals.mzn, looked up in \a stdPath (the
 /// include path of the standard library, which may be a library bundle)
 std::unordered_set<std::string> global_includes(const std::string& stdPath,

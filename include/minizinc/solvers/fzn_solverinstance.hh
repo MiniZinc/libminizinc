@@ -31,6 +31,8 @@ public:
   bool allOptimal = false;
 
   bool fznNeedsPaths = false;
+  /// Whether the solver accepts ranges in FlatZinc set literals
+  bool fznSetRanges = false;
   bool fznOutputPassthrough = false;
 
   /// Interactive solver: share the user's terminal stdin with the solver and

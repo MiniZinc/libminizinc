@@ -15,12 +15,14 @@
 #include <minizinc/memory.hh>
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <functional>
 #include <iomanip>
 #include <limits>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace MiniZinc {
@@ -506,13 +508,15 @@ std::basic_ostream<Char, Traits>& operator<<(std::basic_ostream<Char, Traits>& o
   if (s.isPlusInfinity()) {
     return os << "infinity";
   }
-  std::ostringstream oss;
-  oss << std::setprecision(std::numeric_limits<double>::digits10 + 1);
-  oss << s.toDouble();
-  if (oss.str().find('e') == std::string::npos && oss.str().find('.') == std::string::npos) {
-    oss << ".0";
+  // The shortest representation that reads back as the same value
+  char buf[32];
+  char* end = std::to_chars(buf, buf + sizeof(buf), s.toDouble(), std::chars_format::general).ptr;
+  std::string_view str(buf, end - buf);
+  os << str;
+  if (str.find_first_of(".e") == std::string_view::npos) {
+    os << ".0";
   }
-  return os << oss.str();
+  return os;
 }
 
 inline IntVal::IntVal(const FloatVal& v)
@@ -535,6 +539,19 @@ inline FloatVal ceil(const FloatVal& x) {
     return x;
   }
   return std::ceil(x.toDouble());
+}
+/// The next representable float after \a x, upwards if \a up and downwards otherwise (infinities
+/// stay the same, and zero is never negative)
+inline FloatVal next_float(const FloatVal& x, bool up) {
+  if (!x.isFinite()) {
+    return x;
+  }
+  double d = std::nextafter(x.toDouble(), up ? std::numeric_limits<double>::infinity()
+                                             : -std::numeric_limits<double>::infinity());
+  if (!std::isfinite(d)) {
+    return up ? FloatVal::infinity() : -FloatVal::infinity();
+  }
+  return d == 0.0 ? 0.0 : d;
 }
 
 }  // namespace MiniZinc
@@ -710,6 +727,30 @@ public:
     new (r) IntSetVal(ranges);
     return r;
   }
+  /// Allocate the union of \a ranges (which may be unsorted, overlapping, adjacent or empty)
+  static Ref<IntSetVal> aUnion(std::vector<Range> ranges) {
+    ranges.erase(
+        std::remove_if(ranges.begin(), ranges.end(), [](const Range& r) { return r.min > r.max; }),
+        ranges.end());
+    std::sort(ranges.begin(), ranges.end(),
+              [](const Range& x, const Range& y) { return x.min < y.min; });
+    std::vector<Range> merged;
+    for (const Range& r : ranges) {
+      if (!merged.empty()) {
+        Range& last = merged.back();
+        // Merge overlapping and adjacent ranges (r.min > last.max, so r.min - 1 cannot overflow)
+        if (r.min <= last.max ||
+            (r.min.isFinite() && last.max.isFinite() && r.min.toInt() - 1 == last.max.toInt())) {
+          if (last.max < r.max) {
+            last.max = r.max;
+          }
+          continue;
+        }
+      }
+      merged.push_back(r);
+    }
+    return a(merged);
+  }
 
   /// Check if set contains \a v
   bool contains(const IntVal& v) const {
@@ -761,42 +802,37 @@ public:
   IntVal width() const { return _rs->width(_n); }
 };
 
+/// Print the range \a min..\a max as a member of a set literal: a single number, two numbers, or
+/// a range for three or more numbers
+template <class Char, class Traits>
+void print_set_literal_member(std::basic_ostream<Char, Traits>& os, const IntVal& min,
+                              const IntVal& max) {
+  if (min == max) {
+    os << min;
+  } else if (min.isFinite() && max.isFinite() && max.toInt() - min.toInt() == 1) {
+    os << min << "," << max;
+  } else {
+    os << min << ".." << max;
+  }
+}
+
+/// Print \a s as a range if it is one, otherwise as a set literal of numbers and ranges
 template <class Char, class Traits>
 std::basic_ostream<Char, Traits>& operator<<(std::basic_ostream<Char, Traits>& os,
                                              const IntSetVal& s) {
   if (s.empty()) {
     os << "1..0";
   } else if (s.size() == 1) {
-    // Print the range
-    IntSetRanges isr(&s);
-    os << isr.min() << ".." << isr.max();
+    os << s.min(0) << ".." << s.max(0);
   } else {
-    if (!s.min(0).isFinite()) {
-      os << s.min(0) << ".." << s.max(0) << " union ";
-    }
-    std::stringstream ss;
-    ss << "{";
-    bool first = true;
-    for (IntSetRanges isr(&s); isr(); ++isr) {
-      if (isr.min().isFinite() && isr.max().isFinite()) {
-        for (IntVal i = isr.min(); i <= isr.max(); i++) {
-          if (!first) {
-            ss << ",";
-          }
-          first = false;
-          ss << i;
-        }
+    os << "{";
+    for (unsigned int i = 0; i < s.size(); i++) {
+      if (i != 0) {
+        os << ",";
       }
+      print_set_literal_member(os, s.min(i), s.max(i));
     }
-    ss << "}";
-    if (first) {
-      os << s.min(s.size() - 1) << ".." << s.max(s.size() - 1);
-    } else {
-      os << ss.str();
-      if (!s.max(s.size() - 1).isFinite()) {
-        os << " union " << s.min(s.size() - 1) << ".." << s.max(s.size() - 1);
-      }
-    }
+    os << "}";
   }
   return os;
 }
@@ -944,6 +980,25 @@ public:
     new (r) FloatSetVal(ranges);
     return r;
   }
+  /// Allocate the union of \a ranges (which may be unsorted, overlapping, adjacent or empty)
+  static Ref<FloatSetVal> aUnion(std::vector<Range> ranges) {
+    ranges.erase(
+        std::remove_if(ranges.begin(), ranges.end(), [](const Range& r) { return r.min > r.max; }),
+        ranges.end());
+    std::sort(ranges.begin(), ranges.end(),
+              [](const Range& x, const Range& y) { return x.min < y.min; });
+    std::vector<Range> merged;
+    for (const Range& r : ranges) {
+      if (!merged.empty() && r.min <= next_float(merged.back().max, true)) {
+        if (merged.back().max < r.max) {
+          merged.back().max = r.max;
+        }
+        continue;
+      }
+      merged.push_back(r);
+    }
+    return a(merged);
+  }
 
   /// Check if set contains \a v
   bool contains(const FloatVal& v) const {
@@ -994,40 +1049,64 @@ public:
   FloatVal width() const { return _rs->width(_n); }
 };
 
+/// The number of significant digits needed to print \a x so that it reads back as the same value
+inline int float_digits(const FloatVal& x) {
+  if (!x.isFinite()) {
+    return 0;
+  }
+  // The shortest scientific representation has the form -d.ddde+xx
+  char buf[32];
+  char* end =
+      std::to_chars(buf, buf + sizeof(buf), x.toDouble(), std::chars_format::scientific).ptr;
+  std::string_view str(buf, end - buf);
+  std::string_view mantissa = str.substr(0, str.find('e'));
+  return static_cast<int>(
+      std::count_if(mantissa.begin(), mantissa.end(), [](char c) { return c >= '0' && c <= '9'; }));
+}
+
+/// Whether to print \a x, a bound of a range, as the open bound \a neighbour: when it is zero, or
+/// has a shorter representation (e.g. `0.0..<1.0` rather than `0.0..0.9999999999999999`)
+inline bool print_as_open_bound(const FloatVal& x, const FloatVal& neighbour) {
+  return x.isFinite() && neighbour.isFinite() &&
+         (neighbour == 0.0 || float_digits(neighbour) < float_digits(x));
+}
+
+/// Print the range \a min..\a max as a member of a set literal, with open bounds where they are
+/// easier to read
+template <class Char, class Traits>
+void print_set_literal_member(std::basic_ostream<Char, Traits>& os, const FloatVal& min,
+                              const FloatVal& max) {
+  if (min == max) {
+    os << min;
+    return;
+  }
+  FloatVal below = next_float(min, false);
+  FloatVal above = next_float(max, true);
+  bool minOpen = print_as_open_bound(min, below);
+  bool maxOpen = print_as_open_bound(max, above);
+  os << (minOpen ? below : min) << (minOpen ? "<.." : "..") << (maxOpen ? "<" : "")
+     << (maxOpen ? above : max);
+}
+
+/// Print \a s as a closed range if it is one, otherwise as a set literal of numbers and ranges
 template <class Char, class Traits>
 std::basic_ostream<Char, Traits>& operator<<(std::basic_ostream<Char, Traits>& os,
                                              const FloatSetVal& s) {
   if (s.empty()) {
     return os << "1.0..0.0";
   }
-  bool allSingleton = true;
-  for (FloatSetRanges isr(&s); isr(); ++isr) {
-    if (isr.min() != isr.max()) {
-      allSingleton = false;
-      break;
-    }
+  std::ostringstream member;
+  print_set_literal_member(member, s.min(0), s.max(0));
+  if (s.size() == 1 && s.min(0) != s.max(0) && member.str().find('<') == std::string::npos) {
+    return os << member.str();
   }
-  if (allSingleton && s.size() != 1) {
-    os << "{";
-    bool first = true;
-    for (FloatSetRanges isr(&s); isr(); ++isr) {
-      if (!first) {
-        os << ",";
-      }
-      first = false;
-      os << isr.min();
+  os << "{";
+  for (unsigned int i = 0; i < s.size(); i++) {
+    if (i != 0) {
+      os << ",";
     }
-    os << "}";
-  } else {
-    bool first = true;
-    for (FloatSetRanges isr(&s); isr(); ++isr) {
-      if (!first) {
-        os << " union ";
-      }
-      first = false;
-      os << isr.min() << ".." << isr.max();
-    }
+    print_set_literal_member(os, s.min(i), s.max(i));
   }
-  return os;
+  return os << "}";
 }
 }  // namespace MiniZinc

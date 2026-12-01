@@ -2263,7 +2263,7 @@ Expression* Lowerer::setLiteral(const Node& n) {
     }
     members.push_back(e);
   }
-  return _owned.keep(make<SetLit>(loc(n), members));
+  return _owned.keep(make_set_literal(loc(n), members));
 }
 
 Expression* Lowerer::arrayLiteral(const Node& n) {

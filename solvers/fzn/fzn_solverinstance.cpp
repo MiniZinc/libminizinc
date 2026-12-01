@@ -67,6 +67,7 @@ void FZNSolverFactory::printHelp(std::ostream& os) {
      << "  --cleanup-time-limit <ms>\n"
         "     Set grace period for solver cleanup before forced termination (default 1000)\n"
      << "  --fzn-sigint\n     Send SIGINT instead of SIGTERM.\n"
+     << "  --fzn-set-ranges\n     The backend accepts ranges in set literals, such as {1,3..5}.\n"
      << "  --fzn-interactive\n     Run the backend as an interactive solver: pass the user's "
         "terminal stdin\n     through to it and echo its stdout verbatim, except for solution "
         "blocks bracketed\n     by `%%%mzn-sol-begin` / `%%%mzn-sol-end`, which are processed "
@@ -129,6 +130,8 @@ bool FZNSolverFactory::processOption(SolverInstanceBase::Options* opt, int& i,
     _opt.fznSigint = true;
   } else if (cop.getOption("--fzn-needs-paths")) {
     _opt.fznNeedsPaths = true;
+  } else if (cop.getOption("--fzn-set-ranges")) {
+    _opt.fznSetRanges = true;
   } else if (cop.getOption("--fzn-output-passthrough")) {
     _opt.fznOutputPassthrough = true;
   } else if (cop.getOption("--fzn-interactive")) {
@@ -309,6 +312,7 @@ SolverInstance::Status FZNSolverInstance::solve() {
       fznFile = std::make_unique<FileUtils::TmpFile>(".fzn");
       std::ofstream os(FileUtils::to_path(fznFile->name()));
       Printer p(os, 0, true, &_env.envi());
+      p.setElements(!opt.fznSetRanges);
       for (FunctionIterator it = _fzn->functions().begin(); it != _fzn->functions().end(); ++it) {
         if (!it->removed()) {
           Item& item = *it;

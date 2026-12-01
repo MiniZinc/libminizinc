@@ -702,26 +702,20 @@ Ref<Expression> JSONParser::parseSet(std::istream& is, TypeInst* ti) {
   expectToken(is, T_OBJ_CLOSE);
 
   if (listT == T_INT) {
-    auto res = IntSetVal::a();
+    std::vector<IntSetVal::Range> rs;
+    rs.reserve(ranges.size());
     for (const auto& [range_min, range_max] : ranges) {
-      auto isv = IntSetVal::a(range_min.i, range_max.i);
-      IntSetRanges isr(isv);
-      IntSetRanges r(res);
-      Ranges::Union<IntVal, IntSetRanges, IntSetRanges> u(isr, r);
-      res = IntSetVal::ai(u);
+      rs.emplace_back(range_min.i, range_max.i);
     }
-    return make<SetLit>(Location().introduce(), res);
+    return make<SetLit>(Location().introduce(), IntSetVal::aUnion(std::move(rs)));
   }
   if (listT == T_FLOAT) {
-    auto res = FloatSetVal::a();
+    std::vector<FloatSetVal::Range> rs;
+    rs.reserve(ranges.size());
     for (const auto& [range_min, range_max] : ranges) {
-      auto fsv = FloatSetVal::a(range_min.d, range_max.d);
-      FloatSetRanges fsr(fsv);
-      FloatSetRanges r(res);
-      Ranges::Union<FloatVal, FloatSetRanges, FloatSetRanges> u(fsr, r);
-      res = FloatSetVal::ai(u);
+      rs.emplace_back(range_min.d, range_max.d);
     }
-    return make<SetLit>(Location().introduce(), res);
+    return make<SetLit>(Location().introduce(), FloatSetVal::aUnion(std::move(rs)));
   }
 
   return make<SetLit>(Location().introduce(), exprs);

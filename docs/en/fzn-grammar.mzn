@@ -74,6 +74,11 @@
                 | <int-literal> ".." <int-literal>
                 | "{" [ <float-literal> "," ... ] "}"
                 | <float-literal> ".." <float-literal>
+                | "{" [ <set-literal-range> "," ... ] "}"
+
+% Only for solvers that set supportsFznSetRanges
+<set-literal-range> ::= <int-literal> [ ".." <int-literal> ]
+                      | <float-literal> [ ( ".." | "..<" | "<.." | "<..<" ) <float-literal> ]
 
 <array-literal> ::= "[" [ <basic-expr> "," ... ] "]"
 

@@ -245,6 +245,11 @@ public:
 /// Syntax errors accumulate in `pp.syntaxErrors`.
 void parse_tree_sitter(ParserState& pp);
 
+/// Construct the set literal `{ members }`. When every member is a number literal or a range of
+/// number literals (`a..b`, `a..<b`, `a<..b` or `a<..<b`), the result holds its set value directly,
+/// marked as braced(); otherwise it holds the members.
+Ref<SetLit> make_set_literal(const Location& loc, const std::vector<Expression*>& members);
+
 /// Selects the tree-sitter grammars instead of bison.
 /// Temporary: goes away with the bison parser.
 extern bool use_tree_sitter_parser;

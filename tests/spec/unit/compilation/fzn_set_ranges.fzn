@@ -1,0 +1,4 @@
+var {1,3..8,20..22}: x:: output_var;
+var set of {1,3..8,20..22}: y:: output_var;
+constraint set_card(y,2);
+solve  satisfy;

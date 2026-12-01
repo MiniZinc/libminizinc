@@ -294,18 +294,8 @@ inline bool overlaps(const FloatVal& x, const FloatVal& y) {
 }
 inline IntVal next_higher(const IntVal& x) { return x.plus(1); }
 inline IntVal next_lower(const IntVal& x) { return x.minus(1); }
-inline FloatVal next_higher(const FloatVal& x) {
-  if (x.isFinite()) {
-    return std::nextafter(x.toDouble(), INFINITY);
-  }
-  return x;
-}
-inline FloatVal next_lower(const FloatVal& x) {
-  if (x.isFinite()) {
-    return std::nextafter(x.toDouble(), -INFINITY);
-  }
-  return x;
-}
+inline FloatVal next_higher(const FloatVal& x) { return next_float(x, true); }
+inline FloatVal next_lower(const FloatVal& x) { return next_float(x, false); }
 
 /*
  * Binary union

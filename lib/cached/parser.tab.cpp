@@ -6136,7 +6136,7 @@ yyreduce:
 
   case 323: /* set_literal: '{' expr_list '}'  */
       { if ((yyvsp[-1].expressions1d)) {
-          (yyval.expression) = KEEP(make<SetLit>((yyloc), *(yyvsp[-1].expressions1d)));
+          (yyval.expression) = KEEP(make_set_literal((yyloc), *(yyvsp[-1].expressions1d)));
         } else {
           (yyval.expression) = nullptr;
         }

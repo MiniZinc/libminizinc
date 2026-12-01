@@ -838,6 +838,13 @@ MznSolver::OptionStatus MznSolver::processOptions(std::vector<std::string>& argv
               // and pass it to the executable with --paths arg
               additionalArgs.emplace_back("--fzn-needs-paths");
             }
+            if (sc.supportsFznSetRanges()) {
+              // Write ranges in set literals, both for the solver and for the user (with -c)
+              int i = 0;
+              std::vector<std::string> args{"--fzn-set-ranges"};
+              _flt.processOption(i, args);
+              additionalArgs.emplace_back("--fzn-set-ranges");
+            }
             if (!sc.needsSolns2Out()) {
               additionalArgs.emplace_back("--fzn-output-passthrough");
             }
