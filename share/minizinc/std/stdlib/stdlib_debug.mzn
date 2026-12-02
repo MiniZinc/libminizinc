@@ -29,6 +29,12 @@ function array [$U] of any $T: trace_exp(array [$U] of any $T: x);
 function bool: trace(string: msg);
 /** @group stdlib.debug Return true, and when ``--debug`` flag is set print message \a msg. */
 function bool: trace_dbg(string: msg);
+/** @group stdlib.debug
+  Return true, and report \a message as a compiler warning. The \a kind of the
+  warning is currently ignored; it is meant for suppressing warnings of certain
+  kinds, or turning them into errors.
+*/
+function bool: trace_warn(string: kind, string: message);
 
 /** @group stdlib.debug Return \a x, and print message \a msg to section \a section. */
 function any $T: trace_to_section(string: section, string: msg, any $T: x) =
