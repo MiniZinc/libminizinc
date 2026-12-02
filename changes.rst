@@ -35,6 +35,9 @@ Changes:
    ``first_duplicate`` into the standard library, so that they can be used
    without including ``arg_val.mzn`` or ``globals.mzn``. The ``var`` versions
    of ``arg_val`` and ``arg_val_weak`` remain global constraints.
+-  Add the ``trace_warn(kind, message)`` function, which reports a compiler
+   warning from a model or library. The kind of the warning is currently
+   ignored.
 
 Bug fixes:
 ^^^^^^^^^^

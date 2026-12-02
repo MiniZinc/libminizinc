@@ -2253,6 +2253,16 @@ Ref<Expression> b_trace_stdout(EnvI& env, Call* call) {
   return call->argCount() == 1 ? env.constants.literalTrue : call->arg(1);
 }
 
+bool b_trace_warn(EnvI& env, Call* call) {
+  // The kind (argument 0) is not used yet. It is meant for suppressing warnings of some kinds, or
+  // turning them into errors.
+  Ref<Expression> msg_e = Expression::type(call->arg(1)).cv()
+                              ? flat_cv_exp(env, Ctx(), call->arg(1))
+                              : Ref<Expression>(call->arg(1));
+  env.addWarning(Expression::loc(call), eval_string(env, msg_e));
+  return true;
+}
+
 bool b_trace_to_section(EnvI& env, Call* call) {
   Ref<Expression> section = Expression::type(call->arg(0)).cv()
                                 ? flat_cv_exp(env, Ctx(), call->arg(0))
@@ -4353,6 +4363,12 @@ void register_builtins(Env& e) {
     rb(env, m, env.constants.ids.trace_dbg, t, b_trace);
     rb(env, m, ASTString("trace_stdout"), t, b_trace_stdout);
     rb(env, m, ASTString("trace_logstream"), t, b_trace_logstream);
+  }
+  {
+    std::vector<Type> t(2);
+    t[0] = Type::parstring();
+    t[1] = Type::parstring();
+    rb(env, m, ASTString("trace_warn"), t, b_trace_warn);
   }
   {
     rb(env, m, ASTString("trace_exp"), {Type::mkAny()}, b_trace_exp);
