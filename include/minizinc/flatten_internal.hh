@@ -656,6 +656,12 @@ public:
     }
     return getTupleType(typeId);
   }
+  /// Whether \a t is (an array of) the empty tuple type. The inst of an empty tuple cannot be
+  /// derived from its fields, so `var tuple()` and `tuple()` must be kept apart explicitly.
+  bool isEmptyTuple(Type t) const {
+    return t.bt() == Type::BT_TUPLE && t.typeId() != 0 && t.typeId() != Type::COMP_INDEX &&
+           getTupleType(t)->size() == 0;
+  }
   // Register a new record type from a TypeInst.
   // NOTE: this method updates the types of the TypeInst and its domain to become cononical tuple
   // types.

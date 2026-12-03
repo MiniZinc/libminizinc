@@ -1722,6 +1722,11 @@ Type type_from_tmap(EnvI& env, TypeInst* ti,
     if (isArrayOfArray) {
       fields[al->size()] = Type();
     }
+    if (al->empty() && ret.isvar()) {
+      // `var tuple()` is not derived from its (zero) fields
+      isVar = true;
+      ret.cv(true);
+    }
     unsigned int typeId = ret.typeId();
     ret.typeId(0);
     ret.ti(isVar ? Type::TI_VAR : Type::TI_PAR);

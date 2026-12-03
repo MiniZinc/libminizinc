@@ -383,7 +383,8 @@ std::string Type::toString(const EnvI& env) const {
       }
       break;
     case TI_VAR:
-      if (!structBT()) {
+      // The inst of a struct is shown by its fields, except for the empty tuple
+      if (!structBT() || env.isEmptyTuple(*this)) {
         oss << "var ";
       }
       break;

@@ -1688,6 +1688,12 @@ unsigned int EnvI::registerTupleType(TypeInst* ti) {
     // Add marker for array of array
     fields[1] = Type();
   }
+  if (dom->empty() && ti->type().isvar()) {
+    // The inst of the empty tuple cannot be derived from its fields: `var tuple()` is a distinct
+    // type whose (single) value has var definedness.
+    var = true;
+    cv = true;
+  }
 
   // the TI_VAR ti is not processed by this function. This cononicalisation should have been done
   // during typechecking.
@@ -1941,7 +1947,12 @@ Type EnvI::concatTuple(Type tuple1, Type tuple2) {
   }
   unsigned int typeId = registerTupleType(all_fields);
 
-  bool is_var = tuple1.ti() == Type::TI_VAR || tuple2.ti() == Type::TI_VAR;
+  // The result is var if one of its fields is var. A `var tuple()` operand contributes no fields,
+  // so it only makes the result cv (par value with var definedness), unless the result is itself
+  // the empty tuple.
+  bool is_var =
+      std::any_of(all_fields.begin(), all_fields.end(), [](const Type& t) { return t.isvar(); }) ||
+      (all_fields.empty() && (tuple1.isvar() || tuple2.isvar()));
   bool is_cv = tuple1.cv() || tuple2.cv();
 
   Type ret = Type::tuple(0, 0);  // Delay TypeId until TI and CV is set
