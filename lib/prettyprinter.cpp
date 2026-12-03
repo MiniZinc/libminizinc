@@ -230,6 +230,20 @@ bool pp_type_is_any(const VarDecl* vd) {
   return false;
 }
 
+namespace {
+/// Whether the type-inst \a type (with domain \a e) is the empty tuple. The inst of a struct is
+/// normally shown by its fields, so only the empty tuple needs an explicit `var`.
+bool is_empty_tuple_ti(const Type& type, const Expression* e, const EnvI* env) {
+  if (type.bt() != Type::BT_TUPLE) {
+    return false;
+  }
+  if (const auto* al = Expression::dynamicCast<ArrayLit>(e)) {
+    return al->empty();
+  }
+  return e == nullptr && env != nullptr && env->isEmptyTuple(type);
+}
+}  // namespace
+
 template <bool trace>
 class PlainPrinter {
 private:
@@ -261,7 +275,7 @@ public:
       _os << "any";
       return;
     }
-    if (type.isvar() && !type.structBT()) {
+    if (type.isvar() && (!type.structBT() || is_empty_tuple_ti(type, e, _env))) {
       _os << "var ";
     }
     if (type.ot() == Type::OT_OPTIONAL) {
@@ -1367,7 +1381,7 @@ Document* tiexpression_to_document(const Type& type, const Expression* e, EnvI* 
   if (type.any()) {
     dl->addStringToList("any ");
   } else {
-    if (type.isvar() && !type.structBT()) {
+    if (type.isvar() && (!type.structBT() || is_empty_tuple_ti(type, e, env))) {
       dl->addStringToList("var ");
     }
     if (type.ot() == Type::OT_OPTIONAL) {

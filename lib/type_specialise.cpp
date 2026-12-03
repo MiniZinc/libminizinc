@@ -432,19 +432,21 @@ public:
       if (curType.any()) {
         curType.any(false);
         curType.ot(concrete_type.ot());
-        if (curType.structBT()) {
+        if (curType.structBT() && !env.isEmptyTuple(concrete_type)) {
           // A struct's ti and cv are recomputed from its field types when the struct type is
           // registered below, so the wrapper's own ti/cv are not meaningful here. Its `ot' is
           // not recomputed, though: `opt' applies to the struct as a whole, so it has to be
           // carried over from the concrete type or the specialised parameter would not match
-          // the call.
+          // the call. (The empty tuple is the exception: it has no fields to recompute its ti
+          // from, so it keeps the concrete ti below.)
           curType.ti(Type::TI_PAR);
           curType.cv(false);
         } else {
           curType.ti(concrete_type.ti());
           curType.cv(concrete_type.cv());
         }
-      } else if (curType.structBT() && Expression::isa<ArrayLit>(ti->domain())) {
+      } else if (curType.structBT() && Expression::isa<ArrayLit>(ti->domain()) &&
+                 !Expression::cast<ArrayLit>(ti->domain())->empty()) {
         // Likewise for a struct given by its field types: the declared struct is var if any field
         // could be var (e.g. an `any $T' field), which need not hold for this instance (e.g. the
         // par version created for output).
