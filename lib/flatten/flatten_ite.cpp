@@ -76,63 +76,44 @@ void classify_conjunct(EnvI& env, Expression* e, IdMap<int>& eq_occurrences,
   other_branches.push_back(e);
 }
 
-Ref<Expression> ite_struct_split(EnvI& env, Type ty, const std::vector<Expression*>& then_in,
-                                 Expression* else_in, std::vector<Ref<Expression>>& results,
-                                 std::vector<std::vector<Ref<Expression>>>& e_then,
-                                 std::vector<Ref<Expression>>& e_else) {
+// Create a result variable for every non-struct field (recursively) of the struct type `ty`,
+// recording the path of field indices that leads to it and its type. Returns the struct of
+// result variables. (A struct without fields, such as `tuple()`, creates no result variables.)
+Ref<Expression> ite_struct_split(EnvI& env, Type ty, std::vector<unsigned int>& path,
+                                 std::vector<Ref<Expression>>& results,
+                                 std::vector<std::vector<unsigned int>>& paths,
+                                 std::vector<Type>& fieldTypes) {
   StructType* st = env.getStructType(ty);
   std::vector<Ref<Expression>> tupleResult(st->size());
-
-  std::vector<Ref<VarDecl>> then_decl(then_in.size());
-  for (int i = 0; i < then_in.size(); ++i) {
-    then_decl[i] =
-        make<VarDecl>(Location().introduce(),
-                      make<TypeInst>(Location().introduce(), Expression::type(then_in[i]), nullptr),
-                      env.genId(), then_in[i]);
-    then_decl[i]->ti()->setStructDomain(env, Expression::type(then_in[i]));
-  }
-  auto else_decl =
-      make<VarDecl>(Location().introduce(),
-                    make<TypeInst>(Location().introduce(), Expression::type(else_in), nullptr),
-                    env.genId(), else_in);
-  else_decl->ti()->setStructDomain(env, Expression::type(else_in));
-
   for (unsigned int i = 0; i < st->size(); ++i) {
     Type field = (*st)[i];
+    path.push_back(i);
     if (field.structBT()) {
-      std::vector<Ref<Expression>> f_then_in(then_decl.size());
-      for (int j = 0; j < then_decl.size(); ++j) {
-        f_then_in[j] =
-            make<FieldAccess>(Location().introduce(), then_decl[j]->id(), IntLit::a(i + 1));
-        Expression::type(f_then_in[j], field);
-      }
-      Ref<Expression> f_else_in =
-          make<FieldAccess>(Location().introduce(), else_decl->id(), IntLit::a(i + 1));
-      Expression::type(f_else_in, field);
-      tupleResult[i] =
-          ite_struct_split(env, field, raw(f_then_in), f_else_in, results, e_then, e_else);
+      tupleResult[i] = ite_struct_split(env, field, path, results, paths, fieldTypes);
     } else {
       auto ti = make<TypeInst>(Location().introduce(), field, nullptr);
       Ref<VarDecl> fieldRes = new_vardecl(env, Ctx(), ti, nullptr, nullptr, nullptr);
       tupleResult[i] = fieldRes->id();
-
       results.emplace_back(fieldRes);
-      e_then.emplace_back();
-      e_then.back().reserve(then_decl.size());
-      for (auto& decl : then_decl) {
-        e_then.back().emplace_back(
-            make<FieldAccess>(Location().introduce(), decl->id(), IntLit::a(i + 1)));
-        Expression::type(e_then.back().back(), field);
-      }
-      e_else.emplace_back(
-          make<FieldAccess>(Location().introduce(), else_decl->id(), IntLit::a(i + 1)));
-      Expression::type(e_else.back(), field);
+      paths.push_back(path);
+      fieldTypes.push_back(field);
     }
-    assert(results.size() == e_then.size() && results.size() == e_else.size());
+    path.pop_back();
   }
   Ref<ArrayLit> tuple = ArrayLit::constructTuple(Location().introduce(), raw(tupleResult));
   tuple->type(ty);
   return tuple;
+}
+
+// Select the field at `path` from the flattened struct `e`
+Ref<Expression> select_struct_field(EnvI& env, Expression* e,
+                                    const std::vector<unsigned int>& path) {
+  Ref<Expression> cur = e;
+  for (auto idx : path) {
+    Ref<ArrayLit> al = eval_array_lit(env, cur);
+    cur = (*al)[idx];
+  }
+  return cur;
 }
 
 EE flatten_ite(EnvI& env, const Ctx& ctx, Expression* e, VarDecl* r, VarDecl* b) {
@@ -166,6 +147,14 @@ EE flatten_ite(EnvI& env, const Ctx& ctx, Expression* e, VarDecl* r, VarDecl* b)
   std::vector<std::vector<Ref<Expression>>> e_then;
   // The else-expressions of each generated conditional
   std::vector<Ref<Expression>> e_else;
+  // For a struct result: the path to the field of each result variable, the field types, and the
+  // definedness of each (whole) branch. A struct branch is flattened as a whole, so that its
+  // definedness (and any constraints in it) is kept even if no field depends on it, or if the
+  // struct has no fields at all.
+  bool isStructIte = false;
+  std::vector<std::vector<unsigned int>> structPaths;
+  std::vector<Type> structFieldTypes;
+  std::vector<Ref<Expression>> structDefined;
 
   bool noOtherBranches = true;
   if (ite->type() == Type::varbool() && ctx.b == C_ROOT && r == env.constants.varTrue) {
@@ -262,12 +251,9 @@ EE flatten_ite(EnvI& env, const Ctx& ctx, Expression* e, VarDecl* r, VarDecl* b)
     }
   } else if (ite->type().istuple() || ite->type().isrecord()) {
     noOtherBranches = false;
-    std::vector<Expression*> then_in(ite->size());
-    for (unsigned int i = 0; i < ite->size(); ++i) {
-      then_in[i] = ite->thenExpr(i);
-    }
-    tupleResult =
-        ite_struct_split(env, ite->type(), then_in, ite->elseExpr(), results, e_then, e_else);
+    isStructIte = true;
+    std::vector<unsigned int> path;
+    tupleResult = ite_struct_split(env, ite->type(), path, results, structPaths, structFieldTypes);
   } else {
     noOtherBranches = false;
     results.emplace_back(r);
@@ -298,6 +284,43 @@ EE flatten_ite(EnvI& env, const Ctx& ctx, Expression* e, VarDecl* r, VarDecl* b)
   cmix.i = C_MIX;
   cmix.neg = ctx.neg;
 
+  // The type of the expression for result j in branch k (k == ite->size() for the else branch)
+  auto branchType = [&](unsigned int j, unsigned int k) {
+    if (isStructIte) {
+      return structFieldTypes[j];
+    }
+    return Expression::type(k < ite->size() ? e_then[j][k] : e_else[j]);
+  };
+  // Flatten branch k (k == ite->size() for the else branch) for all results
+  auto flattenBranch = [&](unsigned int k) {
+    std::vector<EE> ret(results.size());
+    if (isStructIte) {
+      Expression* be = k < ite->size() ? ite->thenExpr(k) : ite->elseExpr();
+      // The definedness of the branch is only used positively (as the consequent of its
+      // condition) when the conditional itself is in a root or positive context. Flattening the
+      // branch in a positive context then allows it to introduce free variables (e.g. a call
+      // to a function returning a struct of fresh variables), as it is sound to do so.
+      Ctx cbranch = cmix;
+      if (ctx.b == C_ROOT || ctx.b == C_POS) {
+        cbranch.b = C_POS;
+      }
+      EE eb = flat_exp(env, cbranch, be, nullptr, cbranch.partialityVar(env));
+      assert(eb.b != nullptr);
+      structDefined.push_back(eb.b);
+      allDefined = allDefined && (eb.b == env.constants.literalTrue);
+      for (unsigned int j = 0; j < results.size(); j++) {
+        ret[j].r = select_struct_field(env, eb.r, structPaths[j]);
+        ret[j].b = env.constants.literalTrue;
+      }
+    } else {
+      for (unsigned int j = 0; j < results.size(); j++) {
+        ret[j] = flat_exp(env, cmix, k < ite->size() ? e_then[j][k] : e_else[j], nullptr,
+                          cmix.partialityVar(env));
+      }
+    }
+    return ret;
+  };
+
   bool foundTrueBranch = false;
   for (unsigned int i = 0; i < ite->size() && !foundTrueBranch; i++) {
     bool cond = true;
@@ -320,8 +343,9 @@ EE flatten_ite(EnvI& env, const Ctx& ctx, Expression* e, VarDecl* r, VarDecl* b)
         // and emit new conditional clause
         // add another condition and definedness variable
         conditions.emplace_back(env.constants.literalTrue);
+        std::vector<EE> ethens = flattenBranch(i);
         for (unsigned int j = 0; j < results.size(); j++) {
-          EE ethen = flat_exp(env, cmix, e_then[j][i], nullptr, cmix.partialityVar(env));
+          EE& ethen = ethens[j];
           assert(ethen.b != nullptr);
           defined[j].push_back(ethen.b);
           allDefined = allDefined && (ethen.b == env.constants.literalTrue);
@@ -333,9 +357,12 @@ EE flatten_ite(EnvI& env, const Ctx& ctx, Expression* e, VarDecl* r, VarDecl* b)
         foundTrueBranch = true;
       } else {
         conditions.emplace_back(env.constants.literalFalse);
+        if (isStructIte) {
+          structDefined.emplace_back(env.constants.literalTrue);
+        }
         for (unsigned int j = 0; j < results.size(); j++) {
           defined[j].emplace_back(env.constants.literalTrue);
-          branches[j].emplace_back(create_dummy_value(env, Expression::type(e_then[j][i])));
+          branches[j].emplace_back(create_dummy_value(env, branchType(j, i)));
         }
       }
     } else {
@@ -343,9 +370,10 @@ EE flatten_ite(EnvI& env, const Ctx& ctx, Expression* e, VarDecl* r, VarDecl* b)
       // add current condition and definedness variable
       conditions.push_back(e_if.r);
 
+      // flatten the then branch
+      std::vector<EE> ethens = flattenBranch(i);
       for (unsigned int j = 0; j < results.size(); j++) {
-        // flatten the then branch
-        EE ethen = flat_exp(env, cmix, e_then[j][i], nullptr, cmix.partialityVar(env));
+        EE& ethen = ethens[j];
 
         assert(ethen.b != nullptr);
         defined[j].push_back(ethen.b);
@@ -360,19 +388,19 @@ EE flatten_ite(EnvI& env, const Ctx& ctx, Expression* e, VarDecl* r, VarDecl* b)
 
     if (cond) {
       for (unsigned int j = 0; j < results.size(); j++) {
-        if (r_bounds_valid_int[j] && Expression::type(e_then[j][i]).isint()) {
+        if (r_bounds_valid_int[j] && branchType(j, i).isint()) {
           IntBounds ib_then = compute_int_bounds(env, branches[j][i]);
           if (ib_then.valid) {
             r_bounds_int[j].push_back(ib_then);
           }
           r_bounds_valid_int[j] = r_bounds_valid_int[j] && ib_then.valid;
-        } else if (r_bounds_valid_set[j] && Expression::type(e_then[j][i]).isIntSet()) {
+        } else if (r_bounds_valid_set[j] && branchType(j, i).isIntSet()) {
           Ref<IntSetVal> isv = compute_intset_bounds(env, branches[j][i]);
           if (isv != nullptr) {
             r_bounds_set[j].push_back(isv);
           }
           r_bounds_valid_set[j] = r_bounds_valid_set[j] && (isv != nullptr);
-        } else if (r_bounds_valid_float[j] && Expression::type(e_then[j][i]).isfloat()) {
+        } else if (r_bounds_valid_float[j] && branchType(j, i).isfloat()) {
           FloatBounds fb_then = compute_float_bounds(env, branches[j][i]);
           if (fb_then.valid) {
             r_bounds_float[j].push_back(fb_then);
@@ -401,9 +429,10 @@ EE flatten_ite(EnvI& env, const Ctx& ctx, Expression* e, VarDecl* r, VarDecl* b)
     // The last condition wasn't fixed to true, we need to look at the else branch
     conditions.emplace_back(env.constants.literalTrue);
 
+    // flatten else branch
+    std::vector<EE> eelses = flattenBranch(ite->size());
     for (unsigned int j = 0; j < results.size(); j++) {
-      // flatten else branch
-      EE eelse = flat_exp(env, cmix, e_else[j], nullptr, cmix.partialityVar(env));
+      EE& eelse = eelses[j];
       assert(eelse.b != nullptr);
       defined[j].push_back(eelse.b);
       allDefined = allDefined && (eelse.b == env.constants.literalTrue);
@@ -412,19 +441,19 @@ EE flatten_ite(EnvI& env, const Ctx& ctx, Expression* e, VarDecl* r, VarDecl* b)
         allBranchesPar[j] = false;
       }
 
-      if (r_bounds_valid_int[j] && Expression::type(e_else[j]).isint()) {
+      if (r_bounds_valid_int[j] && branchType(j, ite->size()).isint()) {
         IntBounds ib_else = compute_int_bounds(env, eelse.r);
         if (ib_else.valid) {
           r_bounds_int[j].push_back(ib_else);
         }
         r_bounds_valid_int[j] = r_bounds_valid_int[j] && ib_else.valid;
-      } else if (r_bounds_valid_set[j] && Expression::type(e_else[j]).isIntSet()) {
+      } else if (r_bounds_valid_set[j] && branchType(j, ite->size()).isIntSet()) {
         Ref<IntSetVal> isv = compute_intset_bounds(env, eelse.r);
         if (isv != nullptr) {
           r_bounds_set[j].push_back(isv);
         }
         r_bounds_valid_set[j] = r_bounds_valid_set[j] && (isv != nullptr);
-      } else if (r_bounds_valid_float[j] && Expression::type(e_else[j]).isfloat()) {
+      } else if (r_bounds_valid_float[j] && branchType(j, ite->size()).isfloat()) {
         FloatBounds fb_else = compute_float_bounds(env, eelse.r);
         if (fb_else.valid) {
           r_bounds_float[j].push_back(fb_else);
@@ -541,6 +570,12 @@ EE flatten_ite(EnvI& env, const Ctx& ctx, Expression* e, VarDecl* r, VarDecl* b)
           assert(j.size() > i);
           if (j[i] != env.constants.literalTrue) {
             def_i.push_back(j[i]);
+          }
+        }
+        if (isStructIte) {
+          assert(structDefined.size() > i);
+          if (structDefined[i] != env.constants.literalTrue) {
+            def_i.push_back(structDefined[i]);
           }
         }
         if (def_i.empty()) {

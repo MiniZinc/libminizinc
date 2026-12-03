@@ -72,6 +72,13 @@ Bug fixes:
 -  Keep the par fields of tuples and records in an array comprehension whose
    elements have var fields, which made every field var and caused an
    "undeclared function or predicate" error or a call to the wrong overload.
+-  Fix constraints in a ``let`` in a branch of a tuple or record
+   if-then-else with a var condition being ignored.
+-  Fix comparisons of tuples or records ignoring whether their operands are
+   defined in non-root contexts (e.g. an array access with a variable index
+   inside a disjunction).
+-  Fix negated ``<``, ``<=``, ``>`` and ``>=`` comparisons of tuples or
+   records having no solutions or failing to compile.
 
 .. _v2.11.0:
 
