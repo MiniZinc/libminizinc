@@ -66,6 +66,8 @@ Bug fixes:
 -  Fix the ``var opt bool`` decomposition of the `arg_max_weak` constraint.
 -  Fix a crash when outputting an array of more than 10 tuples or records
    that is defined by a ``let`` expression.
+-  Ensure par variable declarations with definitions containing var expressions
+   (such as reflection function calls) are flattened.
 
 .. _v2.11.0:
 
