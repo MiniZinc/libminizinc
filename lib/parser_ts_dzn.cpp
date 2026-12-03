@@ -828,8 +828,8 @@ Expression* Lowerer::recordLiteral(const TFReduction* r, const ParserLocation& l
     }
   }
   if (fields.empty()) {
-    error(l, r->start_byte, "syntax error, empty record literal");
-    return nullptr;
+    // The grammar parses `()` as a record literal without members: it is the empty tuple
+    return _owned.keep(ArrayLit::constructTuple(l, fields));
   }
   ArrayLit* al = _owned.keep(ArrayLit::constructTuple(l, fields));
   Expression::type(al, Type::record());

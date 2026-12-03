@@ -904,6 +904,9 @@ Ref<Expression> JSONParser::coerceArray(TypeInst* ti, Ref<ArrayLit> al) {
   assert(al != nullptr);
 
   if (al->empty()) {
+    if (ti->type().bt() == Type::BT_TUPLE && ti->type().dim() == 0) {
+      return ArrayLit::constructTuple(Expression::loc(al), al);  // The empty tuple
+    }
     return al;  // Nothing to coerce
   }
 

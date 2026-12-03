@@ -2480,8 +2480,8 @@ Expression* Lowerer::recordLiteral(const Node& n) {
         make<VarDecl>(loc(m), _owned.keep(make<TypeInst>(loc(m), Type())), name, value)));
   }
   if (fields.empty()) {
-    error(n, "syntax error, empty record literal");
-    return nullptr;
+    // The grammar parses `()` as a record literal without members: it is the empty tuple
+    return _owned.keep(ArrayLit::constructTuple(loc(n), fields));
   }
   ArrayLit* al = _owned.keep(ArrayLit::constructTuple(loc(n), fields));
   Expression::type(al, Type::record());
