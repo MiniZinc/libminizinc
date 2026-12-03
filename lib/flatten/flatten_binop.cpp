@@ -1090,7 +1090,33 @@ EE flatten_bool_op(EnvI& env, Ctx& ctx, const Ctx& ctx0, const Ctx& ctx1, Expres
     if ((Expression::type(e0.r).istuple() || Expression::type(e0.r).isrecord()) &&
         (isBuiltin || (bot == BOT_IN &&
                        check_struct_table(env, Expression::type(e0.r), Expression::type(e1.r))))) {
-      return rewrite_struct_op(env, ctx, e0.r, bot, e1.r, doubleNeg, r, b);
+      // In a negated context, the operator has already been replaced by its complement
+      // (doubleNeg), so it must be flattened in the un-negated context
+      Ctx ccCtx = ctx;
+      if (doubleNeg) {
+        ccCtx.b = -ctx.b;
+        ccCtx.neg = !ctx.neg;
+      }
+      if (istrue(env, ees[0].b) && istrue(env, ees[1].b)) {
+        return rewrite_struct_op(env, ccCtx, e0.r, bot, e1.r, false, r, b);
+      }
+      // An operand may be undefined (e.g. a conditional with constraints in a branch, or an array
+      // access with a variable index), so the comparison must be combined with the definedness
+      // of the operands, as for any other comparison (see the end of this function).
+      Ctx reifCtx = ccCtx;
+      if (reifCtx.neg) {
+        reifCtx.b = -reifCtx.b;
+        reifCtx.neg = false;
+      }
+      ees[2].b =
+          rewrite_struct_op(env, reifCtx, e0.r, bot, e1.r, false, nullptr, env.constants.varTrue).r;
+      if (doubleNeg) {
+        Type t = Expression::type(ees[2].b);
+        ees[2].b = make<UnOp>(Location().introduce(), UOT_NOT, ees[2].b);
+        Expression::type(ees[2].b, t);
+      }
+      ret.r = conj(env, r, ctx, ees);
+      return ret;
     }
     args.push_back(e0.r);
     args.push_back(e1.r);
