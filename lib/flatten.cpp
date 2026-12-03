@@ -1647,7 +1647,6 @@ const std::vector<unsigned int>& EnvI::getArrayEnum(unsigned int i) const {
 }
 
 unsigned int EnvI::registerTupleType(const std::vector<Type>& fields) {
-  assert(!fields.empty());
   auto* tt = TupleType::a(fields);
 
   auto it = _tupleTypeMap.find(tt);

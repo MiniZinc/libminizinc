@@ -1175,12 +1175,24 @@ base_ti_expr_tail :
       { $$ = KEEP(make<TypeInst>(@$,Type::parstring())); }
     | MZN_ANN
       { $$ = KEEP(make<TypeInst>(@$,Type::ann())); }
+    | MZN_TUPLE '(' ')'
+      {
+        std::vector<Expression*> tmp;
+        ArrayLit* al = KEEP(ArrayLit::constructTuple(@$, tmp));
+        $$ = KEEP(make<TypeInst>(@$, Type::tuple(), al));
+      }
     | MZN_TUPLE '(' ti_expr_list ')'
       {
         std::vector<Expression*> tmp($3->begin(), $3->end());
         ArrayLit* al = KEEP(ArrayLit::constructTuple(@$, tmp));
         $$ = KEEP(make<TypeInst>(@$, Type::tuple(), al));
         delete $3;
+      }
+    | MZN_RECORD '(' ')'
+      {
+        yyerror(&@$, parm, "a record must have at least one field");
+        // Placeholder (the parse has failed, so it is never type checked)
+        $$ = KEEP(make<TypeInst>(@$, Type()));
       }
     | MZN_RECORD '(' ti_expr_and_id_list ')'
       {
@@ -1874,7 +1886,12 @@ set_literal :
         delete $2; }
 
 tuple_literal :
-      '(' expr ',' ')'
+      '(' ')'
+      {
+        std::vector<Expression*> list;
+        $$=KEEP(ArrayLit::constructTuple(@$, list));
+      }
+    | '(' expr ',' ')'
       {
         std::vector<Expression*> list({ $2 });
         $$=KEEP(ArrayLit::constructTuple(@$, list));
