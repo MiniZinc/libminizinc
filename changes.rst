@@ -96,6 +96,8 @@ Bug fixes:
    inside a disjunction).
 -  Fix negated ``<``, ``<=``, ``>`` and ``>=`` comparisons of tuples or
    records having no solutions or failing to compile.
+-  Ensure par variable declarations with definitions containing var expressions
+   (such as reflection function calls) are flattened.
 
 .. _v2.11.0:
 
