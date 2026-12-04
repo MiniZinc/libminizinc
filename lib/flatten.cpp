@@ -4316,22 +4316,15 @@ Ref<Expression> flat_cv_exp(EnvI& env, Ctx ctx, Expression* e) {
         Type t = Type::bot();
         bool allPar = true;
         bool allOcc = true;
-        for (auto& i : a.a) {
-          if (t == Type::bot()) {
-            t = Expression::type(i);
-          } else if (t.structBT()) {
-            if (t.bt() == Type::BT_TUPLE) {
-              t = env.commonTuple(t, Expression::type(i), true);
-            } else {  // (tret.bt() == Type::BT_RECORD)
-              t = env.commonRecord(t, Expression::type(i), true);
-            }
-          }
-          if (!Expression::type(i).isPar()) {
-            allPar = false;
-          }
-          if (Expression::type(i).isOpt()) {
-            allOcc = false;
-          }
+        for (const auto& element : a.a) {
+          Type elemType = Expression::type(element);
+          t = Type::commonType(env, t, elemType, false);
+          allPar = allPar && elemType.isPar();
+          allOcc = allOcc && elemType.isPresent();
+        }
+        if (!a.a.empty() && (t.isbot() || t.isunknown())) {
+          // Fallback to the original type.
+          t = c->type().elemType(env);
         }
         if (!allPar) {
           mk_comp_elem_type_var(env, t);
