@@ -3562,6 +3562,9 @@ public:
             }
           }
         }
+        Type t = vd->type();
+        t.cv(t.cv() || vet.cv());
+        vd->type(t);
       } else {
         assert(!vd->type().isunknown());
       }
