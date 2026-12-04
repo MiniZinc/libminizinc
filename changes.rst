@@ -98,6 +98,7 @@ Bug fixes:
    records having no solutions or failing to compile.
 -  Ensure par variable declarations with definitions containing var expressions
    (such as reflection function calls) are flattened.
+-  Fix incorrect typing of comprehensions of opt values during flattening.
 
 .. _v2.11.0:
 
