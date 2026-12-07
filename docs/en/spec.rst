@@ -1234,12 +1234,21 @@ Tuple Types
 ++++++++++++
 
 |TyOverview|
-Tuples are fixed-size, heterogeneous collections. They must contain at least two
-elements; unary tuples are not allowed.
+Tuples are fixed-size, heterogeneous collections. A tuple can have any number of
+elements. A tuple literal with a single element needs a trailing comma, as in
+:mzn:`(1,)`, to distinguish it from an expression in parentheses. The *empty
+tuple* :mzn:`()` has no elements; it is the only value of the type
+:mzn:`tuple()`.
 
 |TyInsts|
 Tuples may contain unfixed elements. A par tuple may be optional; see
 :ref:`spec-option-types`.
+
+The empty tuple has no elements that could determine its inst, so
+:mzn:`tuple()` and :mzn:`var tuple()` are distinct type-insts with the same
+single value :mzn:`()`. The value of a :mzn:`var tuple()` expression is always
+:mzn:`()`, but whether it is defined can depend on the values of variables, for
+example when it accesses an array of empty tuples with a variable index.
 
 |TySyntax|
 A tuple base type-inst expression tail has this syntax:
@@ -1249,17 +1258,20 @@ A tuple base type-inst expression tail has this syntax:
   :start-after: % Tuple type-inst expressions
   :end-before: %
 
-An example tuple type-inst expression:
+Some example tuple type-inst expressions:
 
 .. code-block:: minizinc
 
   tuple(int, var float)
+  tuple(bool)
+  tuple()
 
 |TyFiniteType| 
 Yes, if all its constituent elements are finite types. Otherwise, no. The domain
 of a tuple type that is a finite type is the Cartesian product of the domains of
 the element types. For example, the domain of :mzn:`tuple(1..2, {3,5})` is
-:mzn:`{(1,3), (1,5), (2,3), (2,5)}`.
+:mzn:`{(1,3), (1,5), (2,3), (2,5)}`, and the domain of :mzn:`tuple()` is
+:mzn:`{()}`.
 
 |TyVarifiable|
 Yes, if all its constituent elements are varifiable.
@@ -1269,10 +1281,13 @@ Tuples are ordered lexicographically.
 
 |TyInit|
 A tuple variable must be initialised at instance-time if any of its constituent
-elements must be initialised at instance-time.
+elements must be initialised at instance-time. A par :mzn:`tuple()` variable
+must also be initialised, even though :mzn:`()` is its only possible value.
 
 |TyCoercions|
 :mzn:`tuple(TI1, ..., TIn)` |coerce| :mzn:`tuple(UI1, ..., UIn)` if :mzn:`TI1` |coerce| :mzn:`UI1`, ..., :mzn:`TIn` |coerce| :mzn:`UIn`.
+
+:mzn:`tuple()` |coerce| :mzn:`var tuple()`.
 
 .. _spec-record-types:
 
@@ -1282,7 +1297,13 @@ Record Types
 |TyOverview|
 Records are fixed-size, heterogeneous collections. They are similar to tuples,
 but have named fields. Field names in different records can be identical,
-because each record's field names belong to a different namespace.
+because each record's field names belong to a different namespace. A record
+has at least one field; there is no empty record type.
+
+Two records (or record type-insts) with disjoint field names can be merged
+using :mzn:`++`. The empty tuple is the identity of merging: :mzn:`(x: 1) ++ ()`
+is :mzn:`(x: 1)`, and :mzn:`record(int: x) ++ tuple()` is
+:mzn:`record(int: x)`.
 
 The order in which a record's field are specified is irrelevant; the following two record type-insts are equivalent:
 
@@ -4359,6 +4380,8 @@ as JSON objects. A JSON input file needs to have the following structure:
   - The values ``true`` or ``false`` (assigned to a MiniZinc bool parameter)
 
   - An array of values. Arrays of arrays are supported only if all inner arrays are of the same length, so that they can be mapped to multi-dimensional MiniZinc arrays.
+
+  - A tuple encoded as an array of its elements. The empty tuple :mzn:`()` is encoded as ``[]``.
 
   - A set of values encoded as an object with a single member with key ``"set"`` and a list of values (the elements of the set). The list may additionally contain an element which is a sublist comprising a pair of values representing a minimum and maximum of a range in the set.
   

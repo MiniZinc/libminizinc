@@ -89,7 +89,7 @@
 <param-base-ti-expr-tail> ::= <ident>
                             | <base-type>
                             | <ti-variable-expr-tail>
-                            | "tuple" "(" <param-ti-expr> "," ... ")"
+                            | "tuple" "(" [ <param-ti-expr> "," ... ] ")"
                             | "record" "(" <param-ti-expr-and-id> "," ... ")"
                             | "ann"
                             | <expr>
@@ -132,10 +132,10 @@
                 | <ident> "in" <ti-expr>
 
 % Tuple type-inst expressions
-<tuple-ti-expr-tail> ::= "tuple" ( <ti-expr> "," ... )
+<tuple-ti-expr-tail> ::= "tuple" "(" [ <ti-expr> "," ... ] ")"
 
 % Record type-inst expressions
-<record-ti-expr-tail> ::= "record" ( <ti-expr-and-id> "," ... )
+<record-ti-expr-tail> ::= "record" "(" <ti-expr-and-id> "," ... ")"
 
 % Expressions
 <expr> ::= <expr-atom> <expr-binop-tail>
@@ -270,6 +270,7 @@
 
 % Tuple literals
 <tuple-literal> ::= "(" <expr> "," [ <expr> "," ... ] ")"
+                  | "(" ")"
 
 % Record literals
 <record-literal> ::= "(" <ident> ":" <expr> "," [ <ident> ":" <expr> "," ... ] ")"
