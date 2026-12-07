@@ -66,6 +66,9 @@ Bug fixes:
 -  Fix the ``var opt bool`` decomposition of the `arg_max_weak` constraint.
 -  Fix a crash when outputting an array of more than 10 tuples or records
    that is defined by a ``let`` expression.
+-  Fix ``lb`` and ``ub`` of a variable field of a tuple or record in a
+   parameter declaration of a ``let`` expression, which were infinite for an
+   integer field and crashed for a float or set field.
 
 .. _v2.11.0:
 

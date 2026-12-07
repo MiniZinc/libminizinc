@@ -2689,6 +2689,70 @@ Ref<Expression> eval_par(EnvI& env, Expression* e) {
   }
 }
 
+namespace {
+/// Find the expression of the field that \a fa accesses, without flattening anything: follow
+/// identifiers, nested field accesses and par array accesses to the literal that defines the
+/// tuple or record. Returns nullptr if there is no such literal, or if the tuple or record is
+/// optional.
+Ref<Expression> resolve_field_access(EnvI& env, const FieldAccess* fa) {
+  if (Expression::type(fa->v()).isOpt()) {
+    return nullptr;
+  }
+  Ref<Expression> v = fa->v();
+  for (;;) {
+    if (Id* id = Expression::dynamicCast<Id>(v)) {
+      if (id == env.constants.absent || id->decl() == nullptr) {
+        return nullptr;
+      }
+      VarDecl* vd = id->decl();
+      while ((vd->flat() != nullptr) && vd->flat() != vd) {
+        vd = vd->flat();
+      }
+      v = vd->e();
+    } else if (auto* inner = Expression::dynamicCast<FieldAccess>(v)) {
+      v = resolve_field_access(env, inner);
+    } else if (auto* aa = Expression::dynamicCast<ArrayAccess>(v)) {
+      // Only a par access into an array whose literal is known (as in ComputeIntBounds)
+      for (unsigned int i = 0; i < aa->idx().size(); i++) {
+        if (!Expression::type(aa->idx()[i]).isPar() || Expression::type(aa->idx()[i]).cv()) {
+          return nullptr;
+        }
+      }
+      Id* id = Expression::dynamicCast<Id>(aa->v());
+      if (id == nullptr || id->decl() == nullptr) {
+        return nullptr;
+      }
+      VarDecl* vd = id->decl();
+      while ((vd->flat() != nullptr) && vd->flat() != vd) {
+        vd = vd->flat();
+      }
+      if (vd->e() == nullptr) {
+        return nullptr;
+      }
+      ArrayAccessSucess success;
+      v = eval_arrayaccess(env, aa, success);
+      if (!success()) {
+        return nullptr;
+      }
+    } else {
+      break;
+    }
+    if (v == nullptr) {
+      return nullptr;
+    }
+  }
+  auto* al = Expression::dynamicCast<ArrayLit>(v);
+  if (al == nullptr || !al->isTuple()) {
+    return nullptr;
+  }
+  IntVal i = eval_int(env, fa->field());
+  if (i < 1 || i > al->size()) {
+    return nullptr;
+  }
+  return (*al)[static_cast<unsigned int>(i.toInt()) - 1];
+}
+}  // namespace
+
 class ComputeIntBounds : public EVisitor {
 public:
   typedef std::pair<IntVal, IntVal> Bounds;
@@ -2717,6 +2781,17 @@ public:
         bounds.emplace_back(v, v);
       } else {
         valid = false;
+      }
+      return false;
+    }
+    if (auto* fa = Expression::dynamicCast<FieldAccess>(e)) {
+      Ref<Expression> field = resolve_field_access(env, fa);
+      if (field != nullptr) {
+        BottomUpIterator<ComputeIntBounds> cbi(*this);
+        cbi.run(field);
+      } else {
+        valid = false;
+        bounds.emplace_back(0, 0);
       }
       return false;
     }
@@ -3130,12 +3205,7 @@ public:
     valid = false;
     bounds.emplace_back(0, 0);
   }
-  // Visit field access
-  void vFieldAccess(const FieldAccess* fa) {
-    // TODO: actually allow bounds computation
-    valid = false;
-    bounds.emplace_back(0, 0);
-  }
+  // Field accesses are handled in enter()
 };
 
 IntBounds compute_int_bounds(EnvI& env, Expression* e) {
@@ -3186,6 +3256,17 @@ public:
         return false;
       }
       valid = false;
+      return false;
+    }
+    if (auto* fa = Expression::dynamicCast<FieldAccess>(e)) {
+      Ref<Expression> field = resolve_field_access(env, fa);
+      if (field != nullptr) {
+        BottomUpIterator<ComputeFloatBounds> cbi(*this);
+        cbi.run(field);
+      } else {
+        valid = false;
+        bounds.emplace_back(0.0, 0.0);
+      }
       return false;
     }
     if (Expression::type(e).isfloat()) {
@@ -3637,6 +3718,17 @@ public:
         bounds.push_back(v == env.constants.absent ? IntSetVal::a() : eval_intset(env, v));
       } else {
         bounds.push_back(eval_intset(env, e));
+      }
+      return false;
+    }
+    if (auto* fa = Expression::dynamicCast<FieldAccess>(e)) {
+      Ref<Expression> field = resolve_field_access(env, fa);
+      if (field != nullptr) {
+        BottomUpIterator<ComputeIntSetBounds> cbi(*this);
+        cbi.run(field);
+      } else {
+        valid = false;
+        bounds.push_back(IntSetVal::a());
       }
       return false;
     }
