@@ -776,6 +776,10 @@ inline bool is_list_index_set(IntSetVal* isv) {
 void set_computed_domain(EnvI& envi, VarDecl* vd, Expression* domain, bool is_computed);
 
 EE flat_exp(EnvI& env, const Ctx& ctx, Expression* e, VarDecl* r, VarDecl* b);
+/// Make \a t, the common type of the elements of a flattened comprehension, var because some
+/// element is var. The fields of a tuple or record type keep their types, which are already the
+/// common types of the elements' fields (Type::mkVar would make every field var).
+void mk_comp_elem_type_var(EnvI& env, Type& t);
 /// \a elementAccess: \a e is the array of an element access, which does not use all elements
 EE flatten_id(EnvI& env, const Ctx& ctx, Expression* e, VarDecl* r, VarDecl* b,
               bool doNotFollowChains, bool elementAccess = false);

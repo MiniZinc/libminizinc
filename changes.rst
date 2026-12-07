@@ -69,6 +69,9 @@ Bug fixes:
 -  Fix ``lb`` and ``ub`` of a variable field of a tuple or record in a
    parameter declaration of a ``let`` expression, which were infinite for an
    integer field and crashed for a float or set field.
+-  Keep the par fields of tuples and records in an array comprehension whose
+   elements have var fields, which made every field var and caused an
+   "undeclared function or predicate" error or a call to the wrong overload.
 
 .. _v2.11.0:
 

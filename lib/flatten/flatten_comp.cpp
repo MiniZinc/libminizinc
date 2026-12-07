@@ -329,6 +329,12 @@ EE flatten_comp(EnvI& env, const Ctx& ctx, Expression* e, VarDecl* r, VarDecl* b
     elems[i] = elems_ee[i].r;
     if (elemType == Type::bot()) {
       elemType = Expression::type(elems[i]);
+    } else if (elemType.structBT() && Expression::type(elems[i]).structBT()) {
+      // Join the field types, e.g. a par field stays par if it is par in every element
+      Type common = Type::commonType(env, elemType, Expression::type(elems[i]), false);
+      if (!common.isunknown()) {
+        elemType = common;
+      }
     }
     if (!Expression::type(elems[i]).isPar()) {
       allPar = false;
@@ -342,7 +348,7 @@ EE flatten_comp(EnvI& env, const Ctx& ctx, Expression* e, VarDecl* r, VarDecl* b
     elemType.mkPar(env);
   }
   if (!allPar) {
-    elemType.mkVar(env);
+    mk_comp_elem_type_var(env, elemType);
   }
   if (someOpt) {
     elemType.ot(Type::OT_OPTIONAL);
