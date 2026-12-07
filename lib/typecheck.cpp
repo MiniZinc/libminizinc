@@ -2838,6 +2838,16 @@ public:
     ite->elseExpr(add_coercion(_env, _model, ite->elseExpr(), ite, tret));
     ite->type(tret);
   }
+  /// Whether \a t is the (non-array) empty tuple type
+  bool isScalarEmptyTuple(const Type& t) const { return t.dim() == 0 && _env.isEmptyTuple(t); }
+  /// Whether `++` applied to \a lhsT and \a rhsT concatenates two tuples or merges two records.
+  /// The empty tuple is also the identity of record merging.
+  bool isStructConcat(const Type& lhsT, const Type& rhsT) const {
+    if (!lhsT.structBT() || !rhsT.structBT() || lhsT.dim() != 0 || rhsT.dim() != 0) {
+      return false;
+    }
+    return lhsT.bt() == rhsT.bt() || isScalarEmptyTuple(lhsT) || isScalarEmptyTuple(rhsT);
+  }
   /// Visit binary operator
   void vBinOp(BinOp* bop) {
     std::vector<Expression*> args(2);
@@ -2882,7 +2892,7 @@ public:
            << rhsT.toString(_env) << "' type instance.";
         throw TypeError(_env, Expression::loc(bop), ss.str());
       }
-      if (lhsT.bt() != rhsT.bt()) {
+      if (!isStructConcat(lhsT, rhsT)) {
         std::ostringstream ss;
         ss << "operator application for `" << bop->opToString() << "' cannot combine type `"
            << lhsT.toString(_env) << "' with typ `" << rhsT.toString(_env) << "'.";
@@ -2890,19 +2900,22 @@ public:
       }
 
       // Note: BinOp is resolved during typechecking of TypeInst
-    } else if (bop->op() == BOT_PLUSPLUS && _env.getTransparentType(bop->lhs()).structBT() &&
-               _env.getTransparentType(bop->lhs()).bt() ==
-                   _env.getTransparentType(bop->rhs()).bt() &&
-               _env.getTransparentType(bop->lhs()).dim() == 0 &&
-               _env.getTransparentType(bop->rhs()).dim() == 0) {
+    } else if (bop->op() == BOT_PLUSPLUS && isStructConcat(_env.getTransparentType(bop->lhs()),
+                                                           _env.getTransparentType(bop->rhs()))) {
       // Special case: concatenating tuples or records
       Type lhsT = Expression::type(bop->lhs());
       Type rhsT = Expression::type(bop->rhs());
-      if (lhsT.isrecord()) {
+      if (lhsT.isrecord() && rhsT.isrecord()) {
         bop->type(_env.mergeRecord(lhsT, rhsT, Expression::loc(bop)));
-      } else {
-        assert(lhsT.istuple());
+      } else if (lhsT.istuple() && rhsT.istuple()) {
         bop->type(_env.concatTuple(lhsT, rhsT));
+      } else {
+        // A record merged with the empty tuple (its identity) is the record. A `var tuple()`
+        // operand contributes no fields, so it only makes the result cv.
+        Type recordT = lhsT.isrecord() ? lhsT : rhsT;
+        Type emptyT = lhsT.isrecord() ? rhsT : lhsT;
+        recordT.cv(recordT.cv() || emptyT.cv());
+        bop->type(recordT);
       }
     } else if (FunctionI* fi = _model->matchFn(_env, bop->opToString(), args, true)) {
       bop->lhs(add_coercion(_env, _model, bop->lhs(), bop, fi->argtype(_env, args, 0)));

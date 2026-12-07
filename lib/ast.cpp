@@ -1331,7 +1331,19 @@ bool TypeInst::concatDomain(EnvI& env) {
 
   Ref<ArrayLit> dom;
   Type ty;
-  if (lhs->type().isrecord()) {
+  if (lhs->type().isrecord() != rhs->type().isrecord()) {
+    // A record type merged with the empty tuple type (its identity) is the record type
+    TypeInst* rec = lhs->type().isrecord() ? lhs : rhs;
+    assert(env.isEmptyTuple((lhs->type().isrecord() ? rhs : lhs)->type()));
+    auto* recDom = Expression::cast<ArrayLit>(rec->domain());
+    std::vector<Expression*> fields(recDom->size());
+    for (unsigned int i = 0; i < recDom->size(); ++i) {
+      fields[i] = (*recDom)[i];
+    }
+    ty = rec->type();
+    dom = ArrayLit::constructTuple(Expression::loc(bop).introduce(), fields);
+    dom->type(ty);
+  } else if (lhs->type().isrecord()) {
     assert(rhs->type().isrecord());
     // Merge domains
     dom = eval_record_merge(env, Expression::cast<ArrayLit>(lhs->domain()),

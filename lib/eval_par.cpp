@@ -302,6 +302,16 @@ void check_struct_retval(EnvI& env, Expression* v, FunctionI* fi) {
 }
 
 Ref<ArrayLit> eval_record_merge(EnvI& env, ArrayLit* lhs, ArrayLit* rhs) {
+  if (lhs->empty() || rhs->empty()) {
+    // Records have at least one field, so an empty operand is the empty tuple, which is the
+    // identity of record merging
+    ArrayLit* rec = lhs->empty() ? rhs : lhs;
+    std::vector<Expression*> fields(rec->size());
+    for (unsigned int i = 0; i < rec->size(); ++i) {
+      fields[i] = (*rec)[i];
+    }
+    return ArrayLit::constructTuple(Location().introduce(), fields);
+  }
   RecordType* fields1 = env.getRecordType(lhs->type());
   RecordType* fields2 = env.getRecordType(rhs->type());
   RecordFieldSort cmp;
@@ -2622,8 +2632,11 @@ Ref<Expression> eval_par(EnvI& env, Expression* e) {
                                  eval_par(env, bo->rhs()));
           nbo->type(bo->type());
           if (nbo->op() == BOT_PLUSPLUS && nbo->type().structBT()) {
+            // (the empty tuple is also the identity of record merging)
             assert(Expression::type(nbo->lhs()).structBT() &&
-                   Expression::type(nbo->lhs()).bt() == Expression::type(nbo->rhs()).bt() &&
+                   (Expression::type(nbo->lhs()).bt() == Expression::type(nbo->rhs()).bt() ||
+                    env.isEmptyTuple(Expression::type(nbo->lhs())) ||
+                    env.isEmptyTuple(Expression::type(nbo->rhs()))) &&
                    Expression::type(nbo->lhs()).dim() == 0 &&
                    Expression::type(nbo->rhs()).dim() == 0);
             return eval_array_lit(env, nbo);
