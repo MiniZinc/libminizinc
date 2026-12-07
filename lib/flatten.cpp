@@ -4171,6 +4171,18 @@ Ref<TypeInst> eval_typeinst(EnvI& env, const Ctx& ctx, VarDecl* vd) {
                         eval_typeinst_domain(env, ctx, vd->ti()->domain()));
 }
 
+void mk_comp_elem_type_var(EnvI& env, Type& t) {
+  if (!t.structBT()) {
+    t.mkVar(env);
+    return;
+  }
+  // The type of a tuple or record is var exactly when one of its fields is
+  unsigned int typeId = t.typeId();
+  t.typeId(0);
+  t.ti(Type::TI_VAR);
+  t.typeId(typeId);
+}
+
 Ref<Expression> flat_cv_exp(EnvI& env, Ctx ctx, Expression* e) {
   if (e == nullptr) {
     return nullptr;
@@ -4312,7 +4324,7 @@ Ref<Expression> flat_cv_exp(EnvI& env, Ctx ctx, Expression* e) {
           }
         }
         if (!allPar) {
-          t.mkVar(env);
+          mk_comp_elem_type_var(env, t);
         }
         if (!allOcc) {
           t.ot(Type::OT_OPTIONAL);
