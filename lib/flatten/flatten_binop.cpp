@@ -785,6 +785,11 @@ EE rewrite_struct_op(EnvI& env, Ctx& ctx, Expression* lhs, BinOpType bot, Expres
     return binop;
   };
 
+  if (tupLHS->empty() && bot != BOT_IN) {
+    // Empty tuples are all equal (the definedness of the operands is handled by the caller)
+    return flat_exp(env, ctx, env.constants.boollit(bot == BOT_EQ || bot == BOT_LQ), r, b);
+  }
+
   switch (bot) {
     // tupA == tupB ==> forall([tupA.1 == tupB.1, ..., tupA.n == tupB.n])
     case BOT_EQ: {
