@@ -307,6 +307,35 @@ flatten_arrayaccess:
 
     StructType* res_st = env.getStructType(aa->type());
 
+    if (res_st->size() == 0) {
+      // The empty tuple has no fields whose access would restrict the index, so the access is
+      // defined if the index is in the index set
+      ArrayLit* al = Expression::isa<ArrayLit>(eev.r)
+                         ? Expression::cast<ArrayLit>(eev.r)
+                         : Expression::cast<ArrayLit>(follow_id(eev.r));
+      std::vector<Ref<Expression>> inIndexSet;
+      for (unsigned int i = 0; i < aa->idx().size(); ++i) {
+        if (Expression::type(idx[i]).isPar()) {
+          continue;
+        }
+        auto range = make<SetLit>(Location().introduce(), IntSetVal::a(al->min(i), al->max(i)));
+        auto in = make<BinOp>(Location().introduce(), idx[i], BOT_IN, range);
+        in->type(Type::varbool());
+        inIndexSet.emplace_back(in);
+      }
+      for (auto& in : inIndexSet) {
+        if (b == env.constants.varTrue) {
+          (void)flat_exp(env, Ctx(), in, env.constants.varTrue, env.constants.varTrue);
+        } else {
+          Ctx dctx;
+          dctx.b = C_MIX;
+          EE defined;
+          defined.b = flat_exp(env, dctx, in, nullptr, env.constants.varTrue).r;
+          ees.push_back(defined);
+        }
+      }
+    }
+
     // Construct field based array access expressions
     std::vector<Ref<Expression>> field_aa(res_st->size());
     {
