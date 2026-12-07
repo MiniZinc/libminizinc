@@ -38,6 +38,10 @@ Changes:
 -  Add the ``trace_warn(kind, message)`` function, which reports a compiler
    warning from a model or library. The kind of the warning is currently
    ignored.
+-  Add the empty tuple ``()``, with corresponding type ``tuple()``.
+   The empty tuple is the identity of merging records with
+   ``++``, for values (``(x: 1) ++ ()`` is ``(x: 1)``) and for type-insts
+   (``record(int: x) ++ tuple()`` is ``record(int: x)``).
 
 Bug fixes:
 ^^^^^^^^^^

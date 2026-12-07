@@ -25,8 +25,8 @@ Declaring and using tuples and records
 
     <var-par> tuple(<ti-expr>, ...): <var-name>
 
-  where one or more type instantiations, :mzndef:`<ti-expr>`, are placed between
-  the parentheses to declare the types contained in the tuple variable. 
+  where zero or more type instantiations, :mzndef:`<ti-expr>`, are placed
+  between the parentheses to declare the types contained in the tuple variable.
 
   For convenience the :mzn:`var` keyword can be used to varify all the member
   types of the tuple (i.e., :mzn:`var tuple(int, bool)` is the same type as
@@ -37,11 +37,19 @@ Declaring and using tuples and records
   .. code-block:: minizincdef
 
     (<expr>, [ <expr>, ... ])
+    ()
 
   For example, :mzn:`(1, true)` is a tuple literal of type :mzn:`tuple(int,
   bool)`. Note that when a tuple contains multiple members, then adding a
   trailing comma is optional, but when it contains a single member it is
   **required** to distinguish the literal from a normal parenthesized expression.
+
+  The *empty tuple* :mzn:`()` has no members. It is the only value of the type
+  :mzn:`tuple()`. Since the empty tuple has no members whose types could be
+  varified, :mzn:`var tuple()` is a separate type with the same single value.
+  A :mzn:`var tuple()` expression can be undefined depending on the values of
+  variables, for example when it accesses an array of empty tuples with a
+  variable index.
 
 Tuples provide a very simple way to create a collection that contains values of
 different types. In a tuple variable, the values contained in the tuple can be
@@ -80,7 +88,8 @@ member of the type.
 
   For example, :mzn:`(i: 1, b: true)` is a record literal of type
   :mzn:`record(int: i, bool: b)`. Different from tuples, record literals with
-  only a single member do not require a trailing comma.
+  only a single member do not require a trailing comma. A record must have at
+  least one member.
 
 The syntax for accessing a member of a record is very similar to accessing a
 member of a tuple. The difference is that instead of a number, we use the name
@@ -208,6 +217,12 @@ values, as shown in the following fragment.
   evaluating the expression is a record that merges the fields in both records.
   Note that if both records contain a field with the same name, then the
   compiler will reject this as a Type Error.
+
+  The empty tuple :mzn:`()` (or the type-inst :mzn:`tuple()`) can also be
+  combined with a record (type-inst), in either order. It is the identity of
+  merging, so the result is the record: :mzn:`(x: 1) ++ ()` is :mzn:`(x: 1)`,
+  and :mzn:`record(int: x) ++ tuple()` is :mzn:`record(int: x)`. This makes it
+  possible to build a record step by step, starting from :mzn:`()`.
 
 Example: rectangle packing using records
 ----------------------------------------
