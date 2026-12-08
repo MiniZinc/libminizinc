@@ -286,6 +286,19 @@ bool release_linear_definition(EnvI& env, VarDeclI* vdi) {
       vd->ti()->computedDomain()) {
     return false;
   }
+  // A declaration frame would copy its annotations onto the constraints, so use the identifier.
+  std::optional<CallStackItem> frame;
+  if (env.fopts.collectMznPaths) {
+    PathStore::Path path = get_recorded_path(env, vd);
+    if (path == nullptr) {
+      path = get_recorded_path(env, def);
+    }
+    if (path != nullptr) {
+      frame.emplace(env, vd->id());
+      env.setPathSplice(path);
+    }
+  }
+  ScopedValue withoutPath(env.varsWithoutPath, true);
   if (vd->type().isint()) {
     return release_linear_definition<IntLit>(env, vdi, def);
   }

@@ -45,6 +45,10 @@ Changes:
 
 Bug fixes:
 ^^^^^^^^^^
+-  Keep the model paths (``--output-paths``, ``--keep-paths``) of linear
+   constraints that compare a sum written with ``+``, such as
+   ``x[i] + x[i+1] <= 4``, to a constant. These constraints are posted at the
+   end of flattening and previously had no path.
 -  Load Gurobi and CPLEX libraries from paths with non-ASCII characters on
    Windows.
 -  Load ``lib<name>.dylib`` for a base name given to ``--gurobi-dll`` or
