@@ -49,6 +49,10 @@ Bug fixes:
    constraints that compare a sum written with ``+``, such as
    ``x[i] + x[i+1] <= 4``, to a constant. These constraints are posted at the
    end of flattening and previously had no path.
+-  Free the root space, the last solution and the stop object of the built-in
+   Gecode solver interface (used for presolving and by tools that link
+   libminizinc, such as FindMUS). They were never freed, so every solve leaked
+   memory in proportion to the size of the model.
 -  Load Gurobi and CPLEX libraries from paths with non-ASCII characters on
    Windows.
 -  Load ``lib<name>.dylib`` for a base name given to ``--gurobi-dll`` or
