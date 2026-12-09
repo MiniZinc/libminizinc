@@ -245,7 +245,10 @@ void GecodeSolverInstance::deleteEngine() {
   delete engineOptions.stop;  // the cutoff is owned by the restart engine
   engineOptions.stop = nullptr;
   engineOptions.cutoff = nullptr;
+  auxStop.stop = nullptr;
 }
+
+bool GecodeSolverInstance::searchStopped() const { return engine->stopped() || auxStop.stopped; }
 
 void GecodeSolverInstance::registerConstraint(const std::string& name, poster p) {
   std::stringstream ss;
@@ -1234,7 +1237,7 @@ SolverInstance::Status GecodeSolverInstance::next() {
     assignSolutionToOutput();
     return SolverInstance::SAT;
   }
-  if (engine->stopped()) {
+  if (searchStopped()) {
     return SolverInstance::UNKNOWN;
   }
   return SolverInstance::UNSAT;
@@ -1422,6 +1425,8 @@ void GecodeSolverInstance::prepareEngine() {
 #else
     engineOptions.stop = Driver::CombinedStop::create(nodeStop, failStop, timeStop, false);
 #endif
+    auxStop.stop = engineOptions.stop;
+    auxStop.stopped = false;
 
     // A restart annotation on the solve item selects a restart-based meta engine
     engineOptions.cutoff = create_cutoff(_env.envi(), _flat->solveItem()->ann(), std::cerr);
@@ -1468,13 +1473,13 @@ void GecodeSolverInstance::processSolution(bool last_sol) {
     assignSolutionToOutput();
     printSolution();
     if (currentSpace->solveType == MiniZinc::SolveI::SolveType::ST_SAT) {
-      if (engine->stopped() || !last_sol) {
+      if (searchStopped() || !last_sol) {
         _status = SolverInstance::SAT;
       } else {
         _status = SolverInstance::OPT;
       }
     } else {
-      if (engine->stopped()) {
+      if (searchStopped()) {
         Gecode::Search::Statistics stat = engine->statistics();
         auto* cs = static_cast<Driver::CombinedStop*>(engineOptions.stop);
         std::cerr << "% GecodeSolverInstance: ";
@@ -1506,7 +1511,7 @@ void GecodeSolverInstance::processSolution(bool last_sol) {
       }
     }
   } else {
-    if (engine->stopped()) {
+    if (searchStopped()) {
       _status = SolverInstance::UNKNOWN;
     } else {
       _status = SolverInstance::UNSAT;
@@ -1568,9 +1573,9 @@ SolverInstanceBase::Status GecodeSolverInstance::solve() {
   }
   if (next_sol == nullptr) {
     if (solution != nullptr) {
-      ret = engine->stopped() ? SolverInstance::SAT : SolverInstance::OPT;
+      ret = searchStopped() ? SolverInstance::SAT : SolverInstance::OPT;
     } else {
-      ret = engine->stopped() ? SolverInstance::UNKNOWN : SolverInstance::UNSAT;
+      ret = searchStopped() ? SolverInstance::UNKNOWN : SolverInstance::UNSAT;
     }
   } else {
     ret = SolverInstance::SAT;
@@ -2235,8 +2240,8 @@ void GecodeSolverInstance::createBranchers(Annotation& ann, Expression* addition
 #endif
   if (n_aux > 0) {
     if (currentSpace->solveType == SolveI::ST_SAT) {
-      AuxVarBrancher::post(*this->currentSpace, def_int_varsel, def_int_valsel, def_bool_varsel,
-                           def_bool_valsel
+      AuxVarBrancher::post(*this->currentSpace, &auxStop, def_int_varsel, def_int_valsel,
+                           def_bool_varsel, def_bool_valsel
 #ifdef GECODE_HAS_SET_VARS
                            ,
                            def_set_varsel, def_set_valsel

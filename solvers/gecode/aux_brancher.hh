@@ -32,8 +32,11 @@ class AuxVarBrancher : public Gecode::Brancher {
 protected:
   /// Flag whether brancher is done
   bool done;
+  /// Stop object of the main search
+  MiniZinc::GecodeAuxStop* auxStop;
   /// Construct brancher
-  AuxVarBrancher(Gecode::Home home, const Gecode::TieBreak<Gecode::IntVarBranch>& int_varsel0,
+  AuxVarBrancher(Gecode::Home home, MiniZinc::GecodeAuxStop* auxStop0,
+                 const Gecode::TieBreak<Gecode::IntVarBranch>& int_varsel0,
                  const Gecode::IntValBranch& int_valsel0,
                  const Gecode::TieBreak<Gecode::BoolVarBranch>& bool_varsel0,
                  const Gecode::BoolValBranch& bool_valsel0
@@ -49,6 +52,7 @@ protected:
                  )
       : Brancher(home),
         done(false),
+        auxStop(auxStop0),
         int_varsel(int_varsel0),
         int_valsel(int_valsel0),
         bool_varsel(bool_varsel0),
@@ -66,7 +70,8 @@ protected:
   {
   }
   /// Copy constructor
-  AuxVarBrancher(Gecode::Space& home, AuxVarBrancher& b) : Brancher(home, b), done(b.done) {}
+  AuxVarBrancher(Gecode::Space& home, AuxVarBrancher& b)
+      : Brancher(home, b), done(b.done), auxStop(b.auxStop) {}
 
   /// %Choice that only signals failure or success
   class Choice : public Gecode::Choice {
@@ -132,13 +137,18 @@ public:
 #endif
     Gecode::Search::Options opt;
     opt.clone = false;
-    MiniZinc::FznSpace* sol = Gecode::dfs(&fzs, opt);
+    opt.stop = auxStop != nullptr ? auxStop->stop : nullptr;
+    Gecode::DFS<MiniZinc::FznSpace> e(&fzs, opt);
+    MiniZinc::FznSpace* sol = e.next();
     if (sol) {
       delete sol;
       return new Choice(*this, false);
-    } else {
-      return new Choice(*this, true);
     }
+    // A stop is not a proof of failure: record it
+    if (e.stopped() && auxStop != nullptr) {
+      auxStop->stopped = true;
+    }
+    return new Choice(*this, true);
   }
   /// Return choice
   virtual Choice* choice(const Gecode::Space&, Gecode::Archive& e) {
@@ -158,7 +168,8 @@ public:
   /// Copy brancher
   virtual Actor* copy(Gecode::Space& home) { return new (home) AuxVarBrancher(home, *this); }
   /// Post brancher
-  static void post(Gecode::Home home, const Gecode::TieBreak<Gecode::IntVarBranch>& int_varsel,
+  static void post(Gecode::Home home, MiniZinc::GecodeAuxStop* auxStop,
+                   const Gecode::TieBreak<Gecode::IntVarBranch>& int_varsel,
                    const Gecode::IntValBranch& int_valsel,
                    const Gecode::TieBreak<Gecode::BoolVarBranch>& bool_varsel,
                    const Gecode::BoolValBranch& bool_valsel
@@ -172,7 +183,7 @@ public:
                    const Gecode::FloatValBranch& float_valsel
 #endif
   ) {
-    (void)new (home) AuxVarBrancher(home, int_varsel, int_valsel, bool_varsel, bool_valsel
+    (void)new (home) AuxVarBrancher(home, auxStop, int_varsel, int_valsel, bool_varsel, bool_valsel
 #ifdef GECODE_HAS_SET_VARS
                                     ,
                                     set_varsel, set_valsel

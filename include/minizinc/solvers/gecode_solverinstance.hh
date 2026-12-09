@@ -15,6 +15,7 @@
 #include <minizinc/solver.hh>
 #include <minizinc/solvers/gecode/fzn_space.hh>
 
+#include <atomic>
 #include <unordered_map>
 
 #if GECODE_VERSION_NUMBER < 600000
@@ -176,6 +177,11 @@ public:
 
 class GecodeEngine;
 
+struct GecodeAuxStop {
+  Gecode::Search::Stop* stop = nullptr;
+  std::atomic<bool> stopped{false};
+};
+
 class GecodeOptions : public SolverInstanceBase::Options {
 public:
   bool allowUnboundedVars = false;
@@ -226,6 +232,7 @@ public:
   /// The solver engine
   GecodeEngine* engine;
   Gecode::Search::Options engineOptions;
+  GecodeAuxStop auxStop;
 
   GecodeSolverInstance(Env& env, std::ostream& log, SolverInstanceBase::Options* opt);
   ~GecodeSolverInstance() override;
@@ -338,6 +345,7 @@ protected:
                        bool ignoreUnknown, std::ostream& err);
   void prepareEngine();
   void deleteEngine();
+  bool searchStopped() const;
   void setSearchStrategyFromAnnotation(
       const std::vector<Expression*>& flatAnn, std::vector<bool>& iv_searched,
       std::vector<bool>& bv_searched,
