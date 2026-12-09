@@ -234,9 +234,17 @@ GecodeSolverInstance::GecodeSolverInstance(Env& env, std::ostream& log,
 }
 
 GecodeSolverInstance::~GecodeSolverInstance() {
+  deleteEngine();
+  delete currentSpace;
+  delete solution;
+}
+
+void GecodeSolverInstance::deleteEngine() {
   delete engine;
-  // delete currentSpace;
-  // delete _solution; // TODO: is this necessary?
+  engine = nullptr;
+  delete engineOptions.stop;  // the cutoff is owned by the restart engine
+  engineOptions.stop = nullptr;
+  engineOptions.cutoff = nullptr;
 }
 
 void GecodeSolverInstance::registerConstraint(const std::string& name, poster p) {
@@ -1219,6 +1227,7 @@ GecodeSolver::Variable GecodeSolverInstance::resolveVar(Expression* e) {
 SolverInstance::Status GecodeSolverInstance::next() {
   prepareEngine();
 
+  delete solution;
   solution = engine->next();
 
   if (solution != nullptr) {
@@ -1568,8 +1577,7 @@ SolverInstanceBase::Status GecodeSolverInstance::solve() {
   }
   _pS2Out->stats.nFails = engine->statistics().fail;
   _pS2Out->stats.nNodes = engine->statistics().node;
-  delete engine;
-  engine = nullptr;
+  deleteEngine();
   return ret;
 }
 

@@ -337,6 +337,7 @@ protected:
   void createBranchers(Annotation& ann, Expression* additionalAnn, int seed, double decay,
                        bool ignoreUnknown, std::ostream& err);
   void prepareEngine();
+  void deleteEngine();
   void setSearchStrategyFromAnnotation(
       const std::vector<Expression*>& flatAnn, std::vector<bool>& iv_searched,
       std::vector<bool>& bv_searched,
