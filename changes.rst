@@ -53,6 +53,11 @@ Bug fixes:
    Gecode solver interface (used for presolving and by tools that link
    libminizinc, such as FindMUS). They were never freed, so every solve leaked
    memory in proportion to the size of the model.
+-  Apply the time, node and failure limits of the built-in Gecode solver
+   interface to the search it runs for introduced variables once the model's
+   variables are fixed. That search had no limits, so a solve could run far
+   beyond ``--time-limit``. When it is stopped by a limit, the result is
+   reported as unknown rather than unsatisfiable.
 -  Load Gurobi and CPLEX libraries from paths with non-ASCII characters on
    Windows.
 -  Load ``lib<name>.dylib`` for a base name given to ``--gurobi-dll`` or
