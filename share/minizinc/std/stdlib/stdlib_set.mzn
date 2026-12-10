@@ -17,6 +17,17 @@ function bool: 'in'(opt $$E: x, set of $$E: y) = absent(x) \/ deopt(x) in y;
 /** @group stdlib.builtins.set \a x is an element of the set \a y. True if \a x is absent. */
 function var bool: 'in'(var opt $$E: x, var set of $$E: y) = absent(x) \/ deopt(x) in y;
 
+% A Boolean is contained in a set of integers (or of Booleans) if its integer value is.
+/** @group stdlib.builtins.set Test if \a x is an element of the set \a y */
+function bool: 'in'(bool: x, set of int: y) = bool2int(x) in y;
+/** @group stdlib.builtins.set \a x is an element of the set \a y */
+function var bool: 'in'(var bool: x, set of int: y) =
+  if 0 in y /\ 1 in y then true elseif 1 in y then x elseif 0 in y then not x else false endif;
+/** @group stdlib.builtins.set Test if \a x is an element of the set \a y. True if \a x is absent. */
+function bool: 'in'(opt bool: x, set of int: y) = absent(x) \/ deopt(x) in y;
+/** @group stdlib.builtins.set \a x is an element of the set \a y. True if \a x is absent. */
+function var bool: 'in'(var opt bool: x, set of int: y) = absent(x) \/ deopt(x) in y;
+
 /** @group stdlib.builtins.set Test if \a x is an element of the set \a y */
 function bool: 'in'(float: x, set of float: y) :: mzn_internal_representation;
 /** @group stdlib.builtins.set Test if \a x is an element of the set \a y */

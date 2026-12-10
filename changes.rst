@@ -114,6 +114,8 @@ Bug fixes:
 -  Fix ``union``, ``intersect``, ``diff`` and ``symdiff`` failing with an
    evaluation error on sets of Booleans.
 -  Allow sets of Booleans as generator expressions in comprehensions.
+-  Fix ``in`` for a (var or opt) Boolean and a set of Booleans, which failed
+   with a type error or treated an absent value as not contained in the set.
 
 .. _v2.11.0:
 
