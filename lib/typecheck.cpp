@@ -3305,7 +3305,8 @@ public:
 
     bool cv = false;
     for (unsigned int i = 0; i < args.size(); i++) {
-      if (auto* c = Expression::dynamicCast<Comprehension>(call->arg(i))) {
+      auto* c = Expression::dynamicCast<Comprehension>(call->arg(i));
+      if (c != nullptr && !c->set()) {
         Ref<Expression> c_e = c->e();
         ArrayLit* indexTuple = nullptr;
         if (Expression::isa<ArrayLit>(c_e) && Expression::cast<ArrayLit>(c_e)->isTuple() &&
