@@ -1137,10 +1137,12 @@ bool TupleType::matchesBT(const EnvI& env, const TupleType& other) const {
   }
   for (unsigned int i = 0; i < other.size(); ++i) {
     const Type& ty = operator[](i);
-    if (ty.bt() != Type::BT_BOT || other[i].bt() != Type::BT_BOT) {
+    if (ty.bt() == Type::BT_BOT || other[i].bt() == Type::BT_BOT || other[i].bt() == Type::BT_TOP) {
+      // An empty array or absent value matches any base type, and a type-inst variable matches
+      // anything
       continue;
     }
-    if (other[i].bt() != Type::BT_TOP && ty.bt() != other[i].bt()) {
+    if (ty.bt() != other[i].bt()) {
       return false;
     }
     if (ty.bt() == Type::BT_TUPLE &&
@@ -1211,10 +1213,12 @@ bool RecordType::matchesBT(const EnvI& env, const RecordType& other) const {
       return false;
     }
     const Type& ty = operator[](i);
-    if (ty.bt() != Type::BT_BOT || other[i].bt() != Type::BT_BOT) {
+    if (ty.bt() == Type::BT_BOT || other[i].bt() == Type::BT_BOT || other[i].bt() == Type::BT_TOP) {
+      // An empty array or absent value matches any base type, and a type-inst variable matches
+      // anything
       continue;
     }
-    if (other[i].bt() != Type::BT_TOP && ty.bt() != other[i].bt()) {
+    if (ty.bt() != other[i].bt()) {
       return false;
     }
     if (ty.bt() == Type::BT_TUPLE &&

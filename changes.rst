@@ -101,6 +101,10 @@ Bug fixes:
 -  Fix incorrect typing of comprehensions of opt values during flattening.
 -  Fix a syntax error for a cardinality bound on a par optional set, such as
    ``opt set(2..3) of 1..3``.
+-  Fix tuples and records that are not literals (e.g. identifiers, function
+   results, or the result of ``++``) not being coerced to a type with
+   ``float`` or ``int`` fields, which made them print as ``2`` instead of
+   ``2.0``, or as ``false`` instead of ``0``.
 
 .. _v2.11.0:
 
