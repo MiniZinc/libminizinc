@@ -437,6 +437,10 @@ function var opt float: min_weak(array [$X] of var opt float: x) :: promise_comm
 /** @group stdlib.builtins.arithmetic Return minimum of elements in set \a s */
 function $$E: min(set of $$E: s);
 
+/** @group stdlib.builtins.arithmetic Return minimum of \a x and \a y */
+function var bool: min(var bool: x, var bool: y) :: promise_total :: promise_commutative =
+  x /\ y;
+
 /** @group stdlib.builtins.arithmetic Return maximum of \a x and \a y */
 function $T: max($T: x, $T: y) :: promise_commutative;
 
@@ -536,6 +540,10 @@ function var opt float: max_weak(array [$X] of var opt float: x) :: promise_comm
 
 /** @group stdlib.builtins.arithmetic Return maximum of elements in set \a s */
 function $$E: max(set of $$E: s);
+
+/** @group stdlib.builtins.arithmetic Return maximum of \a x and \a y */
+function var bool: max(var bool: x, var bool: y) :: promise_total :: promise_commutative =
+  x \/ y;
 
 % Floating point min and max
 % TODO: add bounds reasoning

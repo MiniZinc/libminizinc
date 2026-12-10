@@ -114,6 +114,36 @@ void rb(EnvI& env, Model* m, const ASTString& id, const std::vector<Type>& t,
   }
 }
 
+// The minimum of Booleans is their conjunction, and the maximum their disjunction
+bool b_bool_min_max(EnvI& env, Call* call, bool isMax) {
+  switch (call->argCount()) {
+    case 1: {
+      Ref<ArrayLit> al = eval_array_lit(env, call->arg(0));
+      if (al->empty()) {
+        throw ResultUndefinedError(
+            env, Expression::loc(al),
+            isMax ? "maximum of empty array is undefined" : "minimum of empty array is undefined");
+      }
+      bool m = !isMax;
+      for (unsigned int i = 0; i < al->size(); i++) {
+        if (eval_bool(env, (*al)[i]) == isMax) {
+          m = isMax;
+        }
+      }
+      return m;
+    }
+    case 2: {
+      bool x = eval_bool(env, call->arg(0));
+      bool y = eval_bool(env, call->arg(1));
+      return isMax ? (x || y) : (x && y);
+    }
+    default:
+      throw EvalError(env, Location(), "dynamic type error");
+  }
+}
+bool b_bool_min(EnvI& env, Call* call) { return b_bool_min_max(env, call, false); }
+bool b_bool_max(EnvI& env, Call* call) { return b_bool_min_max(env, call, true); }
+
 IntVal b_int_min(EnvI& env, Call* call) {
   switch (call->argCount()) {
     case 1:
@@ -4071,6 +4101,14 @@ void register_builtins(Env& e) {
   rb(env, m, ASTString("min"), t_intarray, b_int_min);
   rb(env, m, ASTString("max"), t_intint, b_int_max);
   rb(env, m, ASTString("max"), t_intarray, b_int_max);
+  {
+    std::vector<Type> t_boolbool({Type::parbool(), Type::parbool()});
+    std::vector<Type> t_boolarray({Type::parbool(-1)});
+    rb(env, m, ASTString("min"), t_boolbool, b_bool_min);
+    rb(env, m, ASTString("min"), t_boolarray, b_bool_min);
+    rb(env, m, ASTString("max"), t_boolbool, b_bool_max);
+    rb(env, m, ASTString("max"), t_boolarray, b_bool_max);
+  }
   rb(env, m, env.constants.ids.sum, t_intarray, b_sum_int);
   rb(env, m, ASTString("product"), t_intarray, b_product_int);
   rb(env, m, ASTString("pow"), t_intint, b_pow_int);

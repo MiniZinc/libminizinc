@@ -14,6 +14,14 @@ function $$E: lb(var opt $$E: x);
 /** @group stdlib.reflect Return upper bound of \a x */
 function $$E: ub(var opt $$E: x);
 /** @group stdlib.reflect Return lower bound of \a x */
+function bool: lb(var bool: x) = lb(bool2int(x)) = 1;
+/** @group stdlib.reflect Return upper bound of \a x */
+function bool: ub(var bool: x) = ub(bool2int(x)) = 1;
+/** @group stdlib.reflect Return lower bound of \a x */
+function bool: lb(var opt bool: x) = lb(bool2int(x)) = 1;
+/** @group stdlib.reflect Return upper bound of \a x */
+function bool: ub(var opt bool: x) = ub(bool2int(x)) = 1;
+/** @group stdlib.reflect Return lower bound of \a x */
 function float: lb(var float: x);
 /** @group stdlib.reflect Return upper bound of \a x */
 function float: ub(var float: x);
@@ -25,6 +33,10 @@ function float: ub(var opt float: x);
 function set of $$E: lb(var set of $$E: x);
 /** @group stdlib.reflect Return upper bound of \a x */
 function set of $$E: ub(var set of $$E: x);
+/** @group stdlib.reflect Return lower bound of \a x */
+function set of bool: lb(set of bool: x) = x;
+/** @group stdlib.reflect Return upper bound of \a x */
+function set of bool: ub(set of bool: x) = x;
 /** @group stdlib.reflect Return lower bound of \a x (the elements that \a x contains if it occurs) */
 function set of $$E: lb(var opt set of $$E: x);
 /** @group stdlib.reflect Return upper bound of \a x (the elements that \a x may contain if it occurs) */
@@ -33,6 +45,10 @@ function set of $$E: ub(var opt set of $$E: x);
 function array [$U] of $$E: lb(array [$U] of var $$E: x) = arrayXd(x, [lb(xx) | xx in array1d(x)]);
 /** @group stdlib.reflect Return array of upper bounds of the elements in array \a x */
 function array [$U] of $$E: ub(array [$U] of var $$E: x) = arrayXd(x, [ub(xx) | xx in array1d(x)]);
+/** @group stdlib.reflect Return array of lower bounds of the elements in array \a x */
+function array [$U] of bool: lb(array [$U] of var bool: x) = arrayXd(x, [lb(xx) | xx in array1d(x)]);
+/** @group stdlib.reflect Return array of upper bounds of the elements in array \a x */
+function array [$U] of bool: ub(array [$U] of var bool: x) = arrayXd(x, [ub(xx) | xx in array1d(x)]);
 /** @group stdlib.reflect Return array of lower bounds of the elements in array \a x */
 function array [$U] of float: lb(array [$U] of var float: x) =
   arrayXd(x, [lb(xx) | xx in array1d(x)]);
