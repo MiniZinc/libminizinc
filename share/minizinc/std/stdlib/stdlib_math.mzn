@@ -404,35 +404,59 @@ function var float: min(array [$U] of var float: x) :: promise_commutative =
     Result is undefined when all values are absent. */
 function var $$T: min(array [$X] of var opt $$T: x) :: promise_commutative =
   let {
-    int: xub = max(0, enum2int(ub_array(x)));
     constraint exists (xi in x) (occurs(xi));
-  } in min (xi in x) (xi default to_enum_internal(enum_of(x), xub));
+  } in if enum2int(ub_array(x)) = infinity then
+    % Without a finite upper bound, the absent elements default to the largest element value
+    let { any: xub = max (xi in x) (deopt(xi)) } in min (xi in x) (xi default xub)
+  else
+    let {
+      int: xub = max(0, enum2int(ub_array(x)));
+    } in min (xi in x) (xi default to_enum_internal(enum_of(x), xub))
+  endif;
 
 /** @group stdlib.builtins.arithmetic Return minimum of elements in \a x that are not absent.
     Result is absent when all values are absent. */
 function var opt $$T: min_weak(array [$X] of var opt $$T: x) :: promise_commutative =
-  let {
-    int: xub = max(0, enum2int(ub_array(x)));
-  } in if exists (xi in x) (occurs(xi)) then
-    min (xi in x) (xi default to_enum_internal(enum_of(x), xub))
+  if enum2int(ub_array(x)) = infinity then
+    % Without a finite upper bound, the absent elements default to the largest element value
+    let {
+      any: xub = max (xi in x) (deopt(xi));
+    } in if exists (xi in x) (occurs(xi)) then min (xi in x) (xi default xub) else <> endif
   else
-    <>
+    let {
+      int: xub = max(0, enum2int(ub_array(x)));
+    } in if exists (xi in x) (occurs(xi)) then
+      min (xi in x) (xi default to_enum_internal(enum_of(x), xub))
+    else
+      <>
+    endif
   endif;
 
 /** @group stdlib.builtins.arithmetic Return minimum of elements in \a x that are not absent.
     Result is undefined when all values are absent. */
 function var float: min(array [$X] of var opt float: x) :: promise_commutative =
   let {
-    float: xub = max(0.0, ub_array(x));
     constraint exists (xi in x) (occurs(xi));
-  } in min (xi in x) (xi default xub);
+  } in if ub_array(x) = infinity then
+    % Without a finite upper bound, the absent elements default to the largest element value
+    let { any: xub = max (xi in x) (deopt(xi)) } in min (xi in x) (xi default xub)
+  else
+    let { float: xub = max(0.0, ub_array(x)) } in min (xi in x) (xi default xub)
+  endif;
 
 /** @group stdlib.builtins.arithmetic Return minimum of elements in \a x that are not absent.
     Result is absent when all values are absent. */
 function var opt float: min_weak(array [$X] of var opt float: x) :: promise_commutative =
-  let {
-    float: xub = max(0.0, ub_array(x));
-  } in if exists (xi in x) (occurs(xi)) then min (xi in x) (xi default xub) else <> endif;
+  if ub_array(x) = infinity then
+    % Without a finite upper bound, the absent elements default to the largest element value
+    let {
+      any: xub = max (xi in x) (deopt(xi));
+    } in if exists (xi in x) (occurs(xi)) then min (xi in x) (xi default xub) else <> endif
+  else
+    let {
+      float: xub = max(0.0, ub_array(x));
+    } in if exists (xi in x) (occurs(xi)) then min (xi in x) (xi default xub) else <> endif
+  endif;
 
 /** @group stdlib.builtins.arithmetic Return minimum of elements in set \a s */
 function $$E: min(set of $$E: s);
@@ -508,35 +532,59 @@ function var float: max(array [$U] of var float: x) :: promise_commutative =
     Result is undefined when all values are absent. */
 function var $$T: max(array [$X] of var opt $$T: x) :: promise_commutative =
   let {
-    int: xlb = min(0, enum2int(lb_array(x)));
     constraint exists (xi in x) (occurs(xi));
-  } in max (xi in x) (xi default to_enum_internal(enum_of(x), xlb));
+  } in if enum2int(lb_array(x)) = -infinity then
+    % Without a finite lower bound, the absent elements default to the smallest element value
+    let { any: xlb = min (xi in x) (deopt(xi)) } in max (xi in x) (xi default xlb)
+  else
+    let {
+      int: xlb = min(0, enum2int(lb_array(x)));
+    } in max (xi in x) (xi default to_enum_internal(enum_of(x), xlb))
+  endif;
 
 /** @group stdlib.builtins.arithmetic Return maximum of elements in \a x that are not absent.
     Result is absent when all values are absent. */
 function var opt $$T: max_weak(array [$X] of var opt $$T: x) :: promise_commutative =
-  let {
-    int: xlb = min(0, enum2int(lb_array(x)));
-  } in if exists (xi in x) (occurs(xi)) then
-    max (xi in x) (xi default to_enum_internal(enum_of(x), xlb))
+  if enum2int(lb_array(x)) = -infinity then
+    % Without a finite lower bound, the absent elements default to the smallest element value
+    let {
+      any: xlb = min (xi in x) (deopt(xi));
+    } in if exists (xi in x) (occurs(xi)) then max (xi in x) (xi default xlb) else <> endif
   else
-    <>
+    let {
+      int: xlb = min(0, enum2int(lb_array(x)));
+    } in if exists (xi in x) (occurs(xi)) then
+      max (xi in x) (xi default to_enum_internal(enum_of(x), xlb))
+    else
+      <>
+    endif
   endif;
 
 /** @group stdlib.builtins.arithmetic Return maximum of elements in \a x that are not absent.
     Result is undefined when all values are absent. */
 function var float: max(array [$X] of var opt float: x) :: promise_commutative =
   let {
-    float: xlb = min(0.0, lb_array(x));
     constraint exists (xi in x) (occurs(xi));
-  } in max (xi in x) (xi default xlb);
+  } in if lb_array(x) = -infinity then
+    % Without a finite lower bound, the absent elements default to the smallest element value
+    let { any: xlb = min (xi in x) (deopt(xi)) } in max (xi in x) (xi default xlb)
+  else
+    let { float: xlb = min(0.0, lb_array(x)) } in max (xi in x) (xi default xlb)
+  endif;
 
 /** @group stdlib.builtins.arithmetic Return maximum of elements in \a x that are not absent.
     Result is absent when all values are absent. */
 function var opt float: max_weak(array [$X] of var opt float: x) :: promise_commutative =
-  let {
-    float: xlb = min(0.0, lb_array(x));
-  } in if exists (xi in x) (occurs(xi)) then max (xi in x) (xi default xlb) else <> endif;
+  if lb_array(x) = -infinity then
+    % Without a finite lower bound, the absent elements default to the smallest element value
+    let {
+      any: xlb = min (xi in x) (deopt(xi));
+    } in if exists (xi in x) (occurs(xi)) then max (xi in x) (xi default xlb) else <> endif
+  else
+    let {
+      float: xlb = min(0.0, lb_array(x));
+    } in if exists (xi in x) (occurs(xi)) then max (xi in x) (xi default xlb) else <> endif
+  endif;
 
 /** @group stdlib.builtins.arithmetic Return maximum of elements in set \a s */
 function $$E: max(set of $$E: s);
