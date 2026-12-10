@@ -108,6 +108,9 @@ Bug fixes:
 -  Fix set comprehensions not being coerced to arrays when passed for an
    array argument, which caused an evaluation error (e.g. in
    ``sum({i | i in 1..3})``) or a type error for a generic array parameter.
+-  Fix sets of Booleans not being coerced to arrays, as in ``exists(s)``,
+   ``set2array(s)`` or a call to a function with an ``array [$T] of $X``
+   parameter.
 
 .. _v2.11.0:
 

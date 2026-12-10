@@ -189,10 +189,12 @@ function array [$T] of var opt float: int2float(array [$T] of var opt int: x) ::
     array [int] of var opt int: xx = array1d(x);
   } in arrayXd(x, [int2float(xx[i]) | i in index_set(xx)]);
 
-% Only supported for set of int:
+% Only supported for set of int and set of bool:
 % function array[int] of $T: set2array(set of $T);
 /** @group stdlib.builtins.coercion Return a set of integers \a x coerced to an array of integers  */
 function array [int] of $$E: set2array(set of $$E: x);
+/** @group stdlib.builtins.coercion Return a set of Booleans \a x coerced to an array of Booleans  */
+function array [int] of bool: set2array(set of bool: x);
 
 /** @group stdlib.debug If \a x is defined and not absent, return \a x, otherwise return \a y. */
 function $T: 'default'(opt $T: x, $T: y);

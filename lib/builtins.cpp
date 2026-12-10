@@ -2558,6 +2558,19 @@ Ref<Expression> b_set2array(EnvI& env, Call* call) {
   return al;
 }
 
+Ref<Expression> b_set2array_bool(EnvI& env, Call* call) {
+  assert(call->argCount() == 1);
+  Ref<IntSetVal> isv = eval_boolset(env, call->arg(0));
+  std::vector<Ref<Expression>> elems;
+  IntSetRanges isr(isv);
+  for (Ranges::ToValues<IntSetRanges> isr_v(isr); isr_v(); ++isr_v) {
+    elems.emplace_back(env.constants.boollit(isr_v.val() != 0));
+  }
+  auto al = make<ArrayLit>(Expression::loc(call->arg(0)), elems);
+  al->type(Type::parbool(1));
+  return al;
+}
+
 Ref<Expression> b_set_sparse_inverse(EnvI& env, Call* call) {
   assert(call->argCount() == 1);
   Ref<IntSetVal> isv = eval_intset(env, call->arg(0));
@@ -4765,6 +4778,11 @@ void register_builtins(Env& e) {
     t[0] = Type::parsetint();
     rb(env, m, ASTString("set2array"), t, b_set2array);
     rb(env, m, ASTString("set_to_sparse_inverse"), t, b_set_sparse_inverse);
+  }
+  {
+    std::vector<Type> t(1);
+    t[0] = Type::parsetbool();
+    rb(env, m, ASTString("set2array"), t, b_set2array_bool);
   }
   {
     std::vector<Type> t(1);
