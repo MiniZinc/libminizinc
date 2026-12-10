@@ -105,6 +105,9 @@ Bug fixes:
    results, or the result of ``++``) not being coerced to a type with
    ``float`` or ``int`` fields, which made them print as ``2`` instead of
    ``2.0``, or as ``false`` instead of ``0``.
+-  Fix set comprehensions not being coerced to arrays when passed for an
+   array argument, which caused an evaluation error (e.g. in
+   ``sum({i | i in 1..3})``) or a type error for a generic array parameter.
 
 .. _v2.11.0:
 

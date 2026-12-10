@@ -1914,12 +1914,13 @@ Type FunctionI::argtype(EnvI& env, const std::vector<Expression*>& ta, unsigned 
       ty.bt(Type::BT_INT);
     }
     // The set-ness of an argument belongs to the type-inst variable unless the parameter itself
-    // is a set (`set of $T'), so bring the type of every occurrence into the shape of parameter n
+    // is a set (`set of $T'), or the argument is a set coerced to an array of its elements, so
+    // bring the type of every occurrence into the shape of parameter n
     auto toParamShape = [&](Type t, const Type& paramT) {
       if (!t.structBT()) {
         if (curTiiT.st() == Type::ST_SET) {
           t.st(Type::ST_SET);
-        } else if (paramT.st() == Type::ST_SET) {
+        } else if (paramT.st() == Type::ST_SET || (paramT.dim() != 0 && t.dim() == 0)) {
           t.st(Type::ST_PLAIN);
         }
       }
