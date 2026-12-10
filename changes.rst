@@ -42,6 +42,11 @@ Changes:
    The empty tuple is the identity of merging records with
    ``++``, for values (``(x: 1) ++ ()`` is ``(x: 1)``) and for type-insts
    (``record(int: x) ++ tuple()`` is ``record(int: x)``).
+-  Add ``all_equal`` for arrays of optional integers and optional sets, which
+   constrains the elements that occur to be all equal.
+-  Decompose ``all_equal`` into a linear number of constraints, where it
+   used a quadratic number. This makes reified ``all_equal`` constraints much
+   smaller, and ``all_equal`` on sets much faster to compile.
 
 Bug fixes:
 ^^^^^^^^^^
