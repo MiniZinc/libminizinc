@@ -1143,7 +1143,9 @@ Ref<IntSetVal> eval_intset(EnvI& env, Expression* e) {
       }
       Ref<Expression> lhs = eval_par(env, bo->lhs());
       Ref<Expression> rhs = eval_par(env, bo->rhs());
-      if (Expression::type(lhs).isIntSet() && Expression::type(rhs).isIntSet()) {
+      // Sets of bool are represented as sets of int
+      if ((Expression::type(lhs).isIntSet() || Expression::type(lhs).isBoolSet()) &&
+          (Expression::type(rhs).isIntSet() || Expression::type(rhs).isBoolSet())) {
         Ref<IntSetVal> v0 = eval_intset(env, lhs);
         Ref<IntSetVal> v1 = eval_intset(env, rhs);
         IntSetRanges ir0(v0);
@@ -1916,7 +1918,9 @@ Ref<IntSetVal> eval_boolset(EnvI& env, Expression* e) {
       }
       Ref<Expression> lhs = eval_par(env, bo->lhs());
       Ref<Expression> rhs = eval_par(env, bo->rhs());
-      if (Expression::type(lhs).isIntSet() && Expression::type(rhs).isIntSet()) {
+      // An empty set evaluates to a set of int
+      if ((Expression::type(lhs).isIntSet() || Expression::type(lhs).isBoolSet()) &&
+          (Expression::type(rhs).isIntSet() || Expression::type(rhs).isBoolSet())) {
         Ref<IntSetVal> v0 = eval_boolset(env, lhs);
         Ref<IntSetVal> v1 = eval_boolset(env, rhs);
         IntSetRanges ir0(v0);

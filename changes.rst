@@ -111,6 +111,8 @@ Bug fixes:
 -  Fix sets of Booleans not being coerced to arrays, as in ``exists(s)``,
    ``set2array(s)`` or a call to a function with an ``array [$T] of $X``
    parameter.
+-  Fix ``union``, ``intersect``, ``diff`` and ``symdiff`` failing with an
+   evaluation error on sets of Booleans.
 
 .. _v2.11.0:
 
