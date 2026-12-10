@@ -116,6 +116,10 @@ Bug fixes:
 -  Allow sets of Booleans as generator expressions in comprehensions.
 -  Fix ``in`` for a (var or opt) Boolean and a set of Booleans, which failed
    with a type error or treated an absent value as not contained in the set.
+-  Fix ``min`` and ``max`` of par Booleans failing with a missing builtin
+   error, and make ``min`` and ``max`` of two ``var bool`` arguments, and
+   ``lb`` and ``ub`` of a ``var bool`` or a set of Booleans, return
+   Booleans.
 
 .. _v2.11.0:
 
