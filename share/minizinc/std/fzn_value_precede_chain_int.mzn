@@ -1,7 +1,7 @@
 include "seq_precede_chain.mzn";
 
 predicate fzn_value_precede_chain_int(array [int] of int: order, array [int] of var int: xs) =
-  if length(order) = 0 then
+  if length(order) = 0 \/ length(xs) = 0 then
     true
   elseif min(index_set(order)) = 1 /\
     forall (i in index_set(order)) (order[i] = i) /\

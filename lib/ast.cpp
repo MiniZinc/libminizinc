@@ -1940,6 +1940,10 @@ Type FunctionI::argtype(EnvI& env, const std::vector<Expression*>& ta, unsigned 
           Expression::isa<TIId>(param(i)->ti()->domain()) &&
           Expression::cast<TIId>(param(i)->ti()->domain())->v() == tv) {
         Type toCheck = toParamShape(env.getTransparentType(ta[i]), param(i)->ti()->type());
+        // Bottom-typed arguments do not determine the common base type.
+        if (toCheck.isbot()) {
+          continue;
+        }
         if (!toCheck.structBT()) {
           toCheck.ot(curTiiT.ot());
         }

@@ -47,6 +47,8 @@ Changes:
 -  Decompose ``all_equal`` into a linear number of constraints, where it
    used a quadratic number. This makes reified ``all_equal`` constraints much
    smaller, and ``all_equal`` on sets much faster to compile.
+-  Require that the arguments to the relational ``sort`` constraint have the
+   same index set rather than just the same length (:bugref:`1131`).
 
 Bug fixes:
 ^^^^^^^^^^
@@ -128,6 +130,19 @@ Bug fixes:
    error, and make ``min`` and ``max`` of two ``var bool`` arguments, and
    ``lb`` and ``ub`` of a ``var bool`` or a set of Booleans, return
    Booleans.
+-  Fix the decomposition of reified ``regular`` to correctly return false for
+   symbols outside the alphabet (:bugref:`1131`).
+-  Fix decompositions of ``increasing``, ``table``, ``value_precede_chain``,
+   and ``sort`` to handle empty arrays (:bugref:`1131`).
+-  Fix decomposition of ``seq_precede_chain`` to handle negative numbers (which
+   do not participate in the chain) (:bugref:`1131`).
+-  Fix the behaviour of ``disjuctive`` to succeed for empty arrays
+   (:bugref:`770`).
+-  Fix a memory alignment bug which caused crashes on 32-bit platforms such as
+   WebAssembly.
+-  Fix computation of argument types involving type-inst identifiers passed
+   buttom types, which could cause boolean variables to be passed to
+   integer FlatZinc constraints such as ``all_different`` (:bugref:`1131`).
 
 .. _v2.11.0:
 
@@ -617,8 +632,6 @@ Bug fixes:
    :bugref:`1000`).
 -  Fix solver executable resolution to match the behaviour described in the
    specification (:bugref:`979`).
--  Fix a memory alignment bug which caused crashes on 32-bit platforms such as
-   WebAssembly.
 
 Changes in the IDE:
 ^^^^^^^^^^^^^^^^^^^
