@@ -99,6 +99,8 @@ Bug fixes:
 -  Ensure par variable declarations with definitions containing var expressions
    (such as reflection function calls) are flattened.
 -  Fix incorrect typing of comprehensions of opt values during flattening.
+-  Fix a syntax error for a cardinality bound on a par optional set, such as
+   ``opt set(2..3) of 1..3``.
 
 .. _v2.11.0:
 

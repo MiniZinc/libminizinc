@@ -1106,6 +1106,20 @@ base_ti_expr :
           $$->type(tt);
         }
       }
+    | MZN_OPT MZN_SET '(' expr ')' MZN_OF base_ti_expr_tail
+      { if ($7 != nullptr && $4 != nullptr) {
+          Type tt = Expression::type($7);
+          tt.st(Type::ST_SET);
+          tt.ot(Type::OT_OPTIONAL);
+          tt.otExplicit(true);
+          ArrayLit* card_marker =
+            KEEP(ArrayLit::constructTuple(@$, std::vector<Expression*>({$4, $7})));
+          $$ = KEEP(make<TypeInst>(@$, tt, card_marker));
+          $$->setIsEnum($7->isEnum());
+        } else {
+          $$ = nullptr;
+        }
+      }
     | MZN_PAR opt_opt MZN_SET MZN_OF base_ti_expr_tail
       { $$ = $5;
         if ($$ != nullptr) {
@@ -1117,6 +1131,23 @@ base_ti_expr :
             tt.otExplicit(true);
           }
           $$->type(tt);
+        }
+      }
+    | MZN_PAR opt_opt MZN_SET '(' expr ')' MZN_OF base_ti_expr_tail
+      { if ($8 != nullptr && $5 != nullptr) {
+          Type tt = Expression::type($8);
+          tt.tiExplicit(true);
+          tt.st(Type::ST_SET);
+          if ($2) {
+            tt.ot(Type::OT_OPTIONAL);
+            tt.otExplicit(true);
+          }
+          ArrayLit* card_marker =
+            KEEP(ArrayLit::constructTuple(@$, std::vector<Expression*>({$5, $8})));
+          $$ = KEEP(make<TypeInst>(@$, tt, card_marker));
+          $$->setIsEnum($8->isEnum());
+        } else {
+          $$ = nullptr;
         }
       }
     | MZN_VAR opt_opt MZN_SET MZN_OF base_ti_expr_tail
