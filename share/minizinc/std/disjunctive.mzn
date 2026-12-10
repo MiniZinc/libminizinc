@@ -17,7 +17,9 @@ predicate disjunctive(array [$$T] of var int: start, array [$$T] of var int: dur
   assert(
     index_sets_agree(start, duration),
     "disjunctive: the array arguments must have identical index sets",
-    if lb_array(duration) > 0 then
+    if length(duration) = 0 then
+      true
+    elseif lb_array(duration) > 0 then
       disjunctive_strict(start, duration)
     else
       fzn_disjunctive(index2int(start), index2int(duration))

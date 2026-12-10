@@ -60,7 +60,7 @@ predicate regular(
   else fzn_regular_set(index2int(enum2int(xs)), card(State), Val, dd, qq0, FF) endif;
 
 /** @group globals.extensional
-  The sequence of values in array \a xs (which must all be in the range 1..\a S)
+  The sequence of values in array \a xs 
   is accepted by the DFA of \a Q states with input 1..\a S and transition
   function \a d (which maps (1..\a Q, 1..\a S) -> 0..\a Q)) and initial state \a q0
   (which must be in 1..\a Q) and accepting states \a F (which all must be in
@@ -96,7 +96,7 @@ predicate regular(
     fzn_regular(xs, Q, S, d, q0, F);
 
 /** @group globals.extensional
-  The sequence of values in array \a xs (which must all be in the set \a S)
+  The sequence of values in array \a xs 
   is accepted by the DFA of \a Q states with input \a S and transition
   function \a d (which maps (1..\a Q, \a S) -> 0..\a Q)) and initial state \a q0
   (which must be in 1..\a Q) and accepting states \a F (which all must be in
