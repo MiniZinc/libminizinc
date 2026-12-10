@@ -113,6 +113,7 @@ Bug fixes:
    parameter.
 -  Fix ``union``, ``intersect``, ``diff`` and ``symdiff`` failing with an
    evaluation error on sets of Booleans.
+-  Allow sets of Booleans as generator expressions in comprehensions.
 
 .. _v2.11.0:
 

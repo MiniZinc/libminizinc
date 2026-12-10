@@ -2589,9 +2589,13 @@ public:
         std::vector<VarDecl*> decls;
         for (unsigned int j = 0; j < c->numberOfDecls(i); j++) {
           decls.push_back(c->decl(i, j));
-          Ref<Expression> c_in = c->in(i) != nullptr ? add_coercion(_env, _model, c->in(i), c,
-                                                                    Expression::type(c->in(i)))
-                                                     : nullptr;
+          Ref<Expression> c_in = nullptr;
+          if (c->in(i) != nullptr) {
+            // A set of bool is iterated as an array of bool
+            Type in_t = Expression::type(c->in(i));
+            c_in = add_coercion(_env, _model, c->in(i), c,
+                                isParBoolSet(in_t) ? Type::parbool(1) : in_t);
+          }
           auto* decl_ti = c->decl(i, j)->ti();
           if (decl_ti->type().structBT() && decl_ti->domain() == nullptr) {
             decl_ti->setStructDomain(_env, decl_ti->type());
@@ -2677,6 +2681,9 @@ public:
     }
     c->type(tt);
   }
+  static bool isParBoolSet(const Type& t) {
+    return t.dim() == 0 && t.isSet() && t.bt() == Type::BT_BOOL && t.isPar() && !t.isOpt();
+  }
   /// Visit array comprehension generator
   void vComprehensionGenerator(Comprehension* c, int gen_i) {
     Expression* g_in = c->in(gen_i);
@@ -2698,7 +2705,8 @@ public:
       }
     } else {
       const Type& ty_in = Expression::type(g_in);
-      if (ty_in != Type::varsetint() && ty_in != Type::parsetint() && ty_in.dim() == 0) {
+      if (ty_in != Type::varsetint() && ty_in != Type::parsetint() && ty_in.dim() == 0 &&
+          !isParBoolSet(ty_in)) {
         if (!ty_in.isSet() || ty_in.bt() != Type::BT_BOT) {
           throw TypeError(
               _env, Expression::locDefault(g_in, c),
@@ -2707,7 +2715,9 @@ public:
         }
       }
       Type ty_id;
-      if (ty_in.dim() == 0) {
+      if (isParBoolSet(ty_in)) {
+        ty_id = Type::parbool();
+      } else if (ty_in.dim() == 0) {
         FunctionI* set2iter =
             _env.model->matchFn(_env, _env.constants.ids.set2iter, {ty_in}, false);
         if (ty_in.isvar() && set2iter != nullptr && set2iter->e() != nullptr) {
