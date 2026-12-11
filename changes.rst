@@ -588,6 +588,8 @@ Bug fixes:
    :bugref:`1000`).
 -  Fix solver executable resolution to match the behaviour described in the
    specification (:bugref:`979`).
+-  Fix a memory alignment bug which caused crashes on 32-bit platforms such as
+   WebAssembly.
 
 Changes in the IDE:
 ^^^^^^^^^^^^^^^^^^^

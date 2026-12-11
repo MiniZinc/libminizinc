@@ -1700,6 +1700,8 @@ private:
   /// VarDeclI::a), so for a VarDeclI this field is the type of the VarDecl.
   uint32_t _serial;
   static_assert(sizeof(Type) == sizeof(uint32_t), "Item::_serial must replace a Type");
+  /// In the place of Expression::_hash
+  uint32_t _unusedHash = 0;
   /// The serial number for the next item
   static uint32_t nextSerial();
 
