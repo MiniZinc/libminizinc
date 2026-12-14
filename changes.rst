@@ -4,10 +4,12 @@ MiniZinc Change Log
 For detailed bug reports consult the issue tracker at
 https://github.com/MiniZinc/libminizinc/issues.
 
-.. _upcoming:
+.. _v2.11.1:
 
-`Upcoming Release <https://github.com/MiniZinc/MiniZincIDE/releases/tag/edge>`__
+`Version 2.11.1 <https://github.com/MiniZinc/MiniZincIDE/releases/tag/2.11.1>`__
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+(released 15 December 2026)
 
 Changes:
 ^^^^^^^^
