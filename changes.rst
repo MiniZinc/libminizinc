@@ -26,7 +26,8 @@ Changes:
    ``.ozn`` file), so sets with few holes no longer list all their elements.
    FlatZinc keeps listing all elements unless the solver configuration sets
    ``supportsFznSetRanges`` (or ``--fzn-set-ranges`` is given).
--  Add the half-open float ranges ``a..<b``, ``a<..b`` and ``a<..<b``.
+-  Add the half-open float ranges ``1.0..<2.0``, ``1.0<..2.0`` and
+   ``1.0<..<2.0``.
 -  Print floats (in FlatZinc, ``show`` and solution output) with as many digits
    as needed to read back as the same value, instead of always rounding to 16
    significant digits. For example, ``show(0.1 + 0.2)`` now prints
@@ -145,6 +146,10 @@ Bug fixes:
 -  Fix computation of argument types involving type-inst identifiers passed
    buttom types, which could cause boolean variables to be passed to
    integer FlatZinc constraints such as ``all_different`` (:bugref:`1131`).
+
+Changes in the IDE:
+^^^^^^^^^^^^^^^^^^^
+-  Fix crash when toggling output frame for compilation profiling run.
 
 .. _v2.11.0:
 
