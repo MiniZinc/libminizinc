@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.20)
 #  -- Project information and versioning.
 
 project(libminizinc
-        VERSION 2.11.1
+        VERSION 2.11.2
         LANGUAGES CXX C)
 
 if(NOT BUILD_REF)
