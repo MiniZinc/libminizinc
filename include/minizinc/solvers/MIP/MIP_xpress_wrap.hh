@@ -286,6 +286,13 @@ private:
   };
   std::vector<MultiObjTerm> _multiObj;
 
+  struct WarmStart {
+    std::vector<int> vars;
+    std::vector<double> vals;
+  };
+  // (columns, values); applied in loadProblem() because XPRSaddmipsol needs the columns to exist
+  std::vector<WarmStart> _warmStarts;
+
   // Callback payloads registered with Xpress in solve(); owned here so they remain valid
   // for the whole solve and are freed when the wrapper is destroyed.
   std::unique_ptr<UserSolutionCallbackData> _solCbData;
