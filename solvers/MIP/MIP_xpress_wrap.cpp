@@ -1170,6 +1170,12 @@ void MIPxpressWrapper::loadProblem() {
     }
   }
 
+  for (const auto& [vars, vals] : _warmStarts) {
+    int nvars = static_cast<int>(vars.size());
+    rc = _plugin->XPRSaddmipsol(_problem, nvars, vals.data(), vars.data(), nullptr);
+    check_xpress_return(rc, "Failed to add warm start");
+  }
+
   _problemLoaded = true;
 }
 
@@ -1358,6 +1364,9 @@ void MIPxpressWrapper::addIndicatorConstraint(int iBVar, int bVal, int nnz, int*
 
 bool MIPxpressWrapper::addWarmStart(const std::vector<VarId>& vars,
                                     const std::vector<double>& vals) {
+  if (_problemLoaded) {
+    throw XpressException("Cannot add warm start after problem is loaded");
+  }
   assert(vars.size() == vals.size());
   static_assert(sizeof(VarId) == sizeof(int), "VarId should be (u)int currently");
 
@@ -1366,21 +1375,8 @@ bool MIPxpressWrapper::addWarmStart(const std::vector<VarId>& vars,
     return false;  // Warm start not supported in this version
   }
 
-  if (!_problemLoaded) {
-    // Problem must be loaded before adding MIP start
-    loadProblem();
-  }
-
-  // XPRSaddmipsol takes arrays of column indices and values
-  // ilength = number of non-default values to set
-  // mipsolcol = array of column indices
-  // mipsolval = array of values
-  // solname = name of the solution (can be nullptr)
-  int rc = _plugin->XPRSaddmipsol(_problem, static_cast<int>(vars.size()), vals.data(),
-                                  reinterpret_cast<const int*>(vars.data()), nullptr);
-  if (rc != 0) {
-    return false;  // Warm start failed, but don't throw - just indicate failure
-  }
+  // Explicit range init in case VarId != int
+  _warmStarts.push_back({std::vector<int>{vars.begin(), vars.end()}, vals});
   return true;
 }
 
@@ -1412,6 +1408,10 @@ void MIPxpressWrapper::addTimes(int x, int y, int z, const std::string& rowName)
 }
 
 bool MIPxpressWrapper::defineMultipleObjectives(const MultipleObjectives& mo) {
+  if (_problemLoaded) {
+    throw XpressException("Cannot define multiple objectives after problem is loaded.");
+  }
+
   // Multiple objectives are set via XPRSchgobjn plus the per-objective priority/weight
   // controls (see loadProblem). If those functions are not available in this version of
   // Xpress, report no support so MiniZinc can warn.

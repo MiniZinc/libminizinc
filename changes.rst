@@ -9,9 +9,10 @@ https://github.com/MiniZinc/libminizinc/issues.
 `Upcoming Release <https://github.com/MiniZinc/MiniZincIDE/releases/tag/edge>`__
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Changes:
-^^^^^^^^
--  Changes will be documented here as they are merged into the ``develop`` branch.
+Bug fixes:
+^^^^^^^^^^
+-  Fix the Xpress solver ignoring a ``goal_hierarchy`` annotation when a
+   ``warm_start`` annotation is also present.
 
 .. _v2.11.1:
 
